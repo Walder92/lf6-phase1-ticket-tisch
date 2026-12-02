@@ -812,7 +812,7 @@ function startBoard(g,view){
   const stackGeom=sid=>{const s=S.stacks[sid],n=stackCards(sid).length,k=Math.max(0,n-1);
     return{x:s.x,y:s.y,w:CW+(s.fan?k*FAN:k*3),h:HH+CH+(s.fan?0:k*3),n}};
   function layout(){
-    const pos={};
+    const pos={};if(!S)return pos;
     for(const sid in S.stacks){const s=S.stacks[sid];stackCards(sid).forEach(([id,c],k)=>{
       pos[id]=s.fan?{x:s.x+k*FAN,y:s.y+HH,top:k===0?0:0}:{x:s.x+k*3,y:s.y+HH+k*3}});}
     for(const id in S.cards){const c=S.cards[id];if(!pos[id])pos[id]={x:c.x,y:c.y}}
@@ -1117,7 +1117,7 @@ function startBoard(g,view){
     render();const el=B.cardEls[id];if(el&&c.h!==me.uid){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
   }
   function fit(){
-    const w=vp.clientWidth,h=vp.clientHeight;if(!w)return;
+    const w=vp.clientWidth,h=vp.clientHeight;if(!w||!S)return;
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pos=layout();
     for(const id in S.cards){const c=S.cards[id];if(c.h&&c.h===me.uid)continue;const p=pos[id];x1=Math.min(x1,p.x);y1=Math.min(y1,p.y-HH);x2=Math.max(x2,p.x+CW);y2=Math.max(y2,p.y+CH)}
     for(const sid in S.stacks){const g2=stackGeom(sid);x1=Math.min(x1,g2.x);y1=Math.min(y1,g2.y);x2=Math.max(x2,g2.x+g2.w);y2=Math.max(y2,g2.y+g2.h)}
@@ -1173,7 +1173,7 @@ function startBoard(g,view){
 
   /* ---- Treffer / Ablegen ---- */
   function items(excludeCard,excludeStack){
-    const out=[],pos=layout();
+    const out=[],pos=layout();if(!S)return out;
     for(const sid in S.stacks){if(sid===excludeStack)continue;const g2=stackGeom(sid),cs=stackCards(sid);
       out.push({type:'stack',id:sid,x:g2.x,y:g2.y,w:g2.w,h:g2.h,z:cs.length?Math.max(...cs.map(x=>x[1].z)):0})}
     for(const id in S.cards){const c=S.cards[id];if(id===excludeCard||c.s||c.h)continue;out.push({type:'card',id,x:c.x,y:c.y,w:CW,h:CH,z:c.z})}
@@ -1381,7 +1381,7 @@ function startBoard(g,view){
     $('#panel').dataset.sg='';$('#idxbar').dataset.sig='';trayRow.dataset.sig='';drawLog();drawMembers();if(S)render()};
   LANGHOOKS.clear();LANGHOOKS.add(relang);
   drawLog();
-  boot();
+  boot().catch(e=>{console.error('Board konnte nicht geladen werden:',e);alert(L('Das Board konnte nicht geladen werden (Verbindung zu Supabase?): ','The board could not be loaded (Supabase connection?): ')+(e&&e.message||e))});
   window.__tb={B,get S(){return S},commit,render,fit};
 }
 
