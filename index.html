@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket-Tisch · LF 6 Phase 1</title>
+<style>
+:root{--ink:#1f2937;--mute:#6b7280;--line:#d6d3cb;--paper:#fffef9;--desk:#e7e3d9;--bar:#1e293b;--acc:#2f5d8a;--acc2:#e4572e}
+*{box-sizing:border-box}
+#app{height:100%;height:100dvh}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#f4f2ec;overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px}
+button:hover{background:#f3f4f6}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{background:#264d73}
+button.dng{color:#b42318;border-color:#f1b5ae}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid #9bbbe0;border-color:var(--acc)}
+.hide{display:none!important}
+
+/* Start */
+.start{height:100%;overflow:auto;padding:28px 20px 60px}
+.start .wrap{max-width:980px;margin:0 auto}
+.start h1{font-size:26px;margin:0 0 4px}
+.start .sub{color:var(--mute);margin:0 0 22px}
+.start .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:22px}
+.start .row label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;display:block;width:100%;min-height:96px}
+.tile:hover{border-color:var(--acc);box-shadow:0 2px 10px rgba(47,93,138,.15)}
+.tile.disabled{opacity:.5;pointer-events:none}
+.tile b{font-size:17px}
+.tile .cnt{float:right;font-size:12px;color:var(--mute)}
+.tile .who{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-radius:999px;padding:2px 9px 2px 5px;background:#f1f5f9;border:1px solid #e2e8f0}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.banner{background:#fff7e0;border:1px solid #f1d98a;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+.foot{margin-top:26px;font-size:13px;color:var(--mute)}
+.foot a{color:var(--acc);cursor:pointer;text-decoration:underline}
+
+/* Board layout */
+.board{height:100%;display:grid;grid-template-rows:48px 1fr;grid-template-columns:1fr 360px;position:relative}
+.top{grid-column:1/3;background:var(--bar);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden}
+.top h2{font-size:16px;margin:0;white-space:nowrap}
+.top button{background:#334155;border-color:#475569;color:#fff;padding:5px 10px;font-size:13px;white-space:nowrap}
+.top button:hover{background:#475569}
+.top .sp{flex:1}
+.top .chip{background:#334155;border-color:#475569;color:#fff}
+.members{display:flex;gap:5px;overflow:hidden}
+.stage{position:relative;overflow:hidden;display:grid;grid-template-rows:36px 1fr 152px}
+.vp{position:relative;overflow:hidden;background:var(--desk);cursor:grab;touch-action:none;
+ background-image:radial-gradient(#cfcabd 1px,transparent 1px);background-size:24px 24px}
+.vp.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;width:3400px;height:2200px}
+.side{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side .body{flex:1;overflow:auto;padding:14px}
+.side h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.log{border-top:1px solid var(--line);padding:10px 14px;font-size:12px;color:var(--mute);max-height:150px;overflow:auto}
+.log div{padding:2px 0}
+
+/* Karten */
+.card{position:absolute;left:0;top:0;width:200px;height:124px;background:var(--paper);border:1px solid #bdb8aa;border-radius:3px;
+ box-shadow:0 1px 2px rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.08);padding:7px 9px;overflow:hidden;cursor:grab;user-select:none;
+ transition:box-shadow .12s}
+.card.sel{outline:3px solid var(--acc);outline-offset:1px}
+.card.drag{box-shadow:0 10px 24px rgba(0,0,0,.3);cursor:grabbing;transition:none}
+.card.remote{outline:3px dashed var(--rc,#999);outline-offset:1px}
+.card .ch{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute);border-bottom:1px solid #e4e0d4;padding-bottom:3px;margin-bottom:4px}
+.card .no{font-weight:700;color:var(--ink);background:#eef2f7;border-radius:4px;padding:0 5px}
+.card .sub{font-weight:650;font-size:13px;line-height:1.2;max-height:2.4em;overflow:hidden}
+.card .snip{font-size:11.5px;color:#4b5563;line-height:1.25;margin-top:3px;max-height:2.5em;overflow:hidden}
+.card .from{position:absolute;left:9px;right:9px;bottom:5px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.tel{border:1.5px solid #111;background:#fff;font-family:Georgia,serif}
+.card.tel .ttl{font-size:15px;letter-spacing:.03em}
+.card.tel .ch{border-bottom:none;margin-bottom:0;color:#111}
+.card.tel .f{font-size:11.5px;border-bottom:1px solid #111;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
+.card.tel .f b{font-weight:400;font-size:10px;color:#555;margin-right:4px}
+.card.tel .snip{border:1px solid #111;height:36px;padding:2px 4px;margin-top:4px;background:#fff}
+.card.ghost{background:repeating-linear-gradient(45deg,#f3f1ea,#f3f1ea 8px,#ebe8de 8px,#ebe8de 16px);border:2px dashed #aaa;box-shadow:none;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;color:#6b7280;font-size:12px}
+.shead{position:absolute;left:0;top:0;height:26px;border-radius:7px 7px 0 0;color:#fff;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px;padding:0 8px;cursor:grab;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+.shead .n{background:rgba(255,255,255,.28);border-radius:999px;padding:0 7px;font-size:11px}
+.shead .nm{overflow:hidden;text-overflow:ellipsis}
+.shead.sel{outline:3px solid var(--acc);outline-offset:1px}
+.shead.dropt,.card.dropt{outline:3px solid #16a34a;outline-offset:2px}
+.cur{position:absolute;left:0;top:0;pointer-events:none;z-index:99999;font-size:11px;color:#fff;transition:transform .06s linear}
+.cur svg{display:block}
+.cur span{display:inline-block;margin-left:12px;margin-top:-4px;padding:1px 7px;border-radius:999px;white-space:nowrap}
+
+/* Hand */
+.tray{background:#2b3648;border-top:3px solid #111827;color:#fff;padding:6px 12px 8px;display:flex;flex-direction:column;min-width:0}
+.tray.over{background:#1d4d3b}
+.tray .lbl{font-size:12px;opacity:.85;margin-bottom:5px}
+.tray .row{display:flex;gap:8px;overflow-x:auto;flex:1;align-items:flex-start;padding-bottom:4px}
+.tray .card{position:relative;flex:0 0 auto;width:150px;height:96px;padding:5px 7px}
+.tray .card .sub{font-size:12px}
+.tray .card .snip{display:none}
+.tray .card .from{font-size:10.5px}
+.tray .empty{opacity:.6;font-size:13px;align-self:center}
+.fly{position:fixed;z-index:100000;pointer-events:none;transform:rotate(2deg)}
+
+/* Panel */
+.mail{background:var(--paper);border:1px solid #cfcabb;border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.45}
+.mail .meta{font-size:12px;color:var(--mute);border-bottom:1px solid #e4e0d4;padding-bottom:8px;margin-bottom:10px}
+.mail .meta div{margin:1px 0}
+.mail .bs{font-weight:700;font-size:15px;margin-bottom:8px}
+.mail p{margin:0 0 9px}
+.stat{font-size:13px;margin:10px 0;color:#374151}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.sw{display:flex;gap:6px;margin:8px 0}
+.sw i{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
+.sw i.on{box-shadow:0 0 0 2px var(--ink)}
+.slist{list-style:none;margin:8px 0 0;padding:0}
+.slist li{display:flex;gap:6px;align-items:center;padding:5px 6px;border-radius:6px;font-size:13px;cursor:pointer}
+.slist li:hover{background:#f3f4f6}
+.slist li .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hint{font-size:13px;color:#4b5563;line-height:1.5}
+.hint li{margin-bottom:5px}
+
+/* Nummernleiste, Slots, Notizen */
+.idxbar{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:4px 10px;background:#f6f4ee;border-bottom:1px solid var(--line);white-space:nowrap}
+.idxbar .lb{font-size:12px;color:var(--mute);margin-right:4px;flex:0 0 auto}
+.idxbar b{flex:0 0 auto;font-weight:600;font-size:12px;min-width:34px;text-align:center;padding:2px 0 0;border-radius:6px;border:1px solid #cfd4dc;background:#fff;cursor:pointer;position:relative;height:26px}
+.idxbar b:hover{border-color:var(--acc)}
+.idxbar b.sel{outline:2px solid var(--acc);outline-offset:1px}
+.idxbar b.seen{background:#e8f4ea}
+.idxbar b.hand{background:#334155;color:#fff;border-color:#334155}
+.idxbar b i{position:absolute;left:3px;right:3px;bottom:2px;height:3px;border-radius:2px}
+.slot{position:absolute;left:0;top:0;width:200px;height:124px;border:2px dashed #b4ae9d;border-radius:4px;background:rgba(255,255,255,.35);color:#8a8473;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;z-index:1}
+.card.pulse{animation:pulse 1.2s ease-out 1}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,93,138,.9)}100%{box-shadow:0 0 0 30px rgba(47,93,138,0)}}
+.card .mk{font-size:11px;color:#2f7d4f;margin-right:4px}
+.notes textarea{min-height:110px;resize:vertical}
+.snote{background:#fff8e1;border:1px solid #f1d98a;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:13px;white-space:pre-wrap}
+.snote b{display:block;font-size:11.5px;color:#7a5b00;margin-bottom:2px}
+select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;max-width:100%;width:100%}
+.lock{font-size:12px;font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:200000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:#fff;border-radius:14px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:22px}
+.modal h2{margin:0 0 12px}
+.res h4{margin:14px 0 4px;font-size:15px}
+.res ul{margin:0 0 4px;padding-left:20px;font-size:14px}
+@media print{body>*:not(.modal){display:none!important}.modal{position:static;background:none;padding:0}.modal .box{max-height:none;overflow:visible}.modal button{display:none}}
+
+/* Lehrkraft */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
+.tcard h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between}
+.tcard ul{margin:4px 0;padding-left:18px}
+.tcard .btns{margin:8px 0 0}
+
+/* Menüband, Karte, Menü, Auswahl */
+.side .body{display:flex;flex-direction:column}
+.ribbon{display:flex;gap:6px;overflow-x:auto;margin:12px 0;padding:2px 0}
+.ribbon button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:76px;padding:8px 8px 7px;font-size:12px;line-height:1.15;text-align:center;border-radius:10px}
+.ribbon button span{font-size:20px;line-height:1}
+.side .body>*{flex-shrink:0}
+.ribbon{flex:0 0 auto}
+.ribbon button.dng{border-color:#f1b5ae}
+.sheethead{display:none}
+.mob-only{display:none!important}
+.menu{position:absolute;right:8px;top:50px;z-index:6000;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:6px;min-width:230px}
+.menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:13px 14px;font-size:16px;border-radius:8px;color:var(--ink)}
+.menu button:hover{background:#f3f4f6}
+.pick button{display:flex;align-items:center;gap:10px;width:100%;padding:14px;font-size:16px;margin-bottom:6px;text-align:left}
+.pick button i{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
+.pick button span{flex:1}
+.pick button em{font-style:normal;color:var(--mute)}
+.rules{padding-left:22px;font-size:14.5px;line-height:1.45;margin:0 0 16px}
+.rules li{margin-bottom:7px}
+.board{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+
+@media (max-width:900px){
+  .desk-only{display:none!important}
+  .mob-only{display:inline-flex!important}
+  .board{grid-template-columns:1fr;grid-template-rows:48px 1fr}
+  .top{grid-column:1;gap:8px}
+  .top h2{font-size:15px}
+  .top button{padding:7px 12px;font-size:15px}
+  .stage{grid-template-rows:36px 1fr 44px}
+  .stage.trayopen{grid-template-rows:36px 1fr 150px}
+  .tray{padding:4px 12px}
+  .tray .lbl{margin:0;padding:10px 0;font-size:14px}
+  .stage:not(.trayopen) .tray .row{display:none}
+  .stage.trayopen .tray .lbl{padding:4px 0 6px}
+  .side{display:none;position:fixed;inset:0;z-index:5000;border:none;background:#faf8f2}
+  .board.sheet .side{display:flex}
+  .side .body{padding:0}
+  .side .body>*:not(.ribbon){margin-left:16px;margin-right:16px}
+  .side .body>.sheethead{margin:0;position:sticky;top:0;z-index:2;background:#faf8f2;border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:12px;font-weight:650}
+  .side .body>.sheethead button{padding:8px 14px;font-size:15px}
+  .side .body>.desk-h{display:none}
+  .side .body>.mail,.side .body>.sheethead+.desk-h+.mail{margin-top:14px}
+  .side .body>:last-child:not(.ribbon){margin-bottom:24px}
+  .ribbon{order:99;position:sticky;bottom:0;z-index:2;margin:auto 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+  .ribbon button{min-width:84px;padding:10px 8px 8px;font-size:12.5px}
+  .mail{font-size:16px}
+  .mail .bs{font-size:18px}
+  .log{display:none}
+  input,textarea,select{font-size:16px}
+  .modal{padding:12px}
+  .modal .box{padding:18px}
+  .start{padding:18px 14px 40px}
+  .tiles{grid-template-columns:1fr 1fr}
+}
+
+.plan{overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.room{min-width:680px;max-width:960px;margin:0 auto 6px}
+.room h3{margin:14px 0 2px;font-size:15px}
+.room .rs{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.floor{position:relative;width:100%;padding-bottom:50%;background:#f3efe4;border:2px solid #b9b19c;border-radius:6px}
+.floor>*{position:absolute;box-sizing:border-box}
+.floor .dec{background:#d8d3c4;border:1px dashed #a79f88;color:#6b6552;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:4px;overflow:hidden}
+.floor .dec.win{background:#cfe6f5;border:none;border-bottom:2px solid #8dbbdb;color:#3e6b8a;border-radius:0}
+.floor .dec.bd{background:#3a4352;border:none;color:#fff}
+.floor .dec.mat{background:#e6dfc8}
+.floor .dec.door{background:#b08d57;border:none;color:#fff;font-size:10px}
+.floor .dec.bag{background:#e8c9d2;border-color:#c895a5;border-radius:40%}
+.tbl{background:#fff;border:2px solid #7b8aa0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1.1;cursor:pointer;color:var(--ink);box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.tbl b{font-size:17px}
+.tbl small{font-size:11px;color:var(--mute)}
+.tbl.st{border-radius:50%}
+.tbl.hex{border-radius:0;clip-path:polygon(25% 3%,75% 3%,98% 50%,75% 97%,25% 97%,2% 50%);border:none;background:#7b8aa0;padding:0}
+.tbl.hex>span{background:#fff;clip-path:polygon(25% 3%,75% 3%,98% 50%,75% 97%,25% 97%,2% 50%);position:absolute;inset:3px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tbl.used{background:#eaf3e6;border-color:#5a9a4a}
+.tbl.full{background:#f8e3e0;border-color:#d0584a}
+.tbl:hover{outline:3px solid #2f5d8a}
+.who2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:14px;font-size:13px}
+.who2 div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+.intro{max-width:760px!important}
+.ihead h2{margin:4px 0 8px;font-size:22px}
+.ihead p{margin:0 0 12px;color:#374151;font-size:14.5px;line-height:1.45}
+.ibadge{display:inline-block;background:#2f5d8a;color:#fff;font-size:12px;font-weight:650;border-radius:20px;padding:3px 10px}
+.flow{display:flex;align-items:stretch;gap:6px;margin:4px 0 6px}
+.flow>div{flex:1;background:#f3f4f6;border-radius:12px;padding:10px 8px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left;font-size:14px;font-weight:600;line-height:1.25}
+.flow>div span{display:block}
+.flow>div i{flex:0 0 auto;display:inline-flex;width:20px;height:20px;border-radius:50%;background:#2f5d8a;color:#fff;font-style:normal;align-items:center;justify-content:center;font-size:12px}
+.flow small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.team{margin:12px 0 4px;background:#fff4d6;border:2px solid #f0b429;border-radius:14px;padding:14px 16px}
+.team .tt{font-size:19px;font-weight:800;margin-bottom:4px;color:#7a4b00}
+.team .tx{font-size:14.5px;line-height:1.45;color:#3f3a2b}
+.imem{margin:0 0 10px;font-size:13px}.imem small{display:block;color:var(--mute);margin-top:2px}
+.modal[data-must]{background:#e9edf3}
+.flow u{align-self:center;text-decoration:none;color:#9ca3af;font-size:22px}
+.isec{margin:16px 0 6px;font-size:15px}
+.ftiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ft{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px}
+.ft .fi{flex:0 0 auto;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ft b{display:block;font-size:14px;margin-bottom:2px}
+.ft span{font-size:12.5px;line-height:1.35;color:#4b5563}
+.ihint{margin:0 0 8px;font-size:13px;color:#4b5563}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 10px;border:2px solid var(--line);border-radius:14px;background:#fff;text-align:center;font-size:15px}
+.choices button span{font-size:26px}
+.choices button small{color:#6b7280;font-size:12px;line-height:1.3}
+.choices button.on{border-color:#2f5d8a;background:#eaf2fb}
+.hstack{margin-left:10px;padding:3px 10px;font-size:12.5px;border-radius:8px}
+@media (max-width:900px){.ftiles{grid-template-columns:1fr}.flow{gap:4px}.flow>div{padding:8px 6px;gap:6px;font-size:12.5px;flex-direction:column;text-align:center}.flow small{font-size:11px}.flow u{font-size:16px}.team .tt{font-size:17px}.hstack{margin:0 0 0 8px}}
+
+/* ===== Redesign: flach, kontrastreich, Piktogramme statt Emojis ===== */
+:root{--ink:#111418;--mute:#5f6873;--line:#d3d7dc;--paper:#fff;--desk:#e3e6e9;--bar:#111418;--acc:#e8501a;--acc2:#111418}
+html,body{background:#eef0f2;font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+.ic{vertical-align:-3px;flex:0 0 auto}
+button{border-radius:6px;border:1.5px solid #111418;background:#fff;font-weight:600;padding:7px 13px;font-size:14px;transition:background .1s,color .1s}
+button:hover{background:#111418;color:#fff}
+button.pri{background:#111418;border-color:#111418;color:#fff}
+button.pri:hover{background:var(--acc);border-color:var(--acc)}
+button.dng{color:#b42318;border-color:#b42318}
+button.dng:hover{background:#b42318;color:#fff}
+button:disabled:hover{background:#111418;color:#fff}
+input,textarea,select{border:1.5px solid #111418;border-radius:6px}
+input:focus,textarea:focus{outline:3px solid rgba(232,80,26,.3);border-color:var(--acc)}
+.start h1{font-size:32px;letter-spacing:-.02em}
+.tile{border:1.5px solid #111418;border-radius:6px}
+.tile:hover{border-color:#111418;box-shadow:4px 4px 0 #111418;transform:translate(-2px,-2px)}
+.chip{background:#fff;border:1px solid #c9ccd1}
+.banner{background:#fff3d6;border:1.5px solid #111418;border-radius:6px}
+.foot a{color:var(--ink)}
+.top{background:#111418}
+.top h2{font-size:15px;letter-spacing:.02em}
+.top button{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+.top button:hover{background:#fff;color:#111418}
+.top button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.top button.acc:hover{background:#fff;color:var(--acc)}
+.top .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
+.vp{background-color:#e3e6e9;background-image:radial-gradient(#c3c9cf 1.2px,transparent 1.2px)}
+.side{border-left:1.5px solid #111418}
+.side h3{font-size:12px;letter-spacing:.08em}
+.card{border-radius:2px;border:1px solid #c4c8cd;box-shadow:0 1px 1px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.08)}
+.card .no{background:#111418;color:#fff;border-radius:2px}
+.card .ch{border-bottom:1px solid #e5e7ea}
+.card.sel{outline:3px solid var(--acc)}
+.card .mk{color:#0f7a4d}
+.card .from{display:flex;align-items:center;gap:4px}
+.shead{height:46px;align-items:flex-start;padding:8px 12px 0;border-radius:2px;color:#111418;font-size:16px;font-weight:750;letter-spacing:-.01em;overflow:visible;transform-origin:0 100%;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.shead .nm{overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 78px)}
+.shead .n{background:rgba(17,20,24,.85);color:#fff;border-radius:2px;padding:1px 7px;font-size:12px}
+.shead .clip{position:absolute;right:14px;top:-10px;width:18px;height:56px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.shead.sel{outline:3px solid var(--acc)}
+.tray{background:#1a1f26;border-top:none}
+.hstack{background:var(--acc);border-color:var(--acc);color:#fff}
+.hstack:hover{background:#fff;color:var(--acc)}
+.mail{border-radius:4px;border:1px solid #c4c8cd}
+.ribbon button{border-radius:6px}
+.ribbon button span{display:flex}
+.snote{background:#fff3b8;border-color:#e3c94a;border-radius:3px}
+.menu{border-radius:8px;border:1.5px solid #111418;box-shadow:4px 4px 0 rgba(17,20,24,.9)}
+.menu button{border:none;color:var(--ink);font-weight:600}
+.menu button:hover{background:#111418;color:#fff}
+.modal{background:rgba(17,20,24,.62)}
+.modal[data-must]{background:#eef0f2}
+.modal .box{border-radius:10px}
+.ibadge{background:#111418;border-radius:3px;text-transform:uppercase;letter-spacing:.07em;font-size:11px}
+.ihead h2{letter-spacing:-.02em}
+.flow>div{background:#fff;border:1.5px solid #111418;border-radius:6px}
+.flow>div i{background:var(--acc);border-radius:3px}
+.team{background:#111418;border:none;border-radius:8px}
+.team .tt{color:#ffd23f;display:flex;align-items:center;gap:8px}
+.team .tx{color:#f1f3f5}.team .tx b{color:#ffd23f}
+.ft{border:1.5px solid #111418;border-radius:6px;background:#fff}
+.ft .fi{background:#fff!important;border:1.5px solid #111418;border-radius:6px;color:#111418}
+.choices button{border:1.5px solid #111418;border-radius:8px;background:#fff;color:#111418}
+.choices button:hover{background:#f3f4f6;color:#111418}
+.choices button.on{background:#111418;color:#fff}
+.choices button.on small,.choices button.on:hover small{color:#d1d5db}
+.choices button.on:hover{background:#111418;color:#fff}
+.floor{background:#f8f8f6;border:2px solid #111418;border-radius:4px}
+.floor .dec{background:#e3e6e9;border:1px dashed #9aa1a9;color:#5f6873}
+.floor .dec.win{background:#cfe4f3;border:none;border-bottom:2px solid #7fa9c7;color:#3a627e}
+.floor .dec.bd{background:#111418;color:#fff;border:none}
+.floor .dec.door{background:#e8501a;color:#fff;border:none}
+.floor .dec.mat{background:#d9d4c6}
+.tbl{border:2px solid #111418;border-radius:4px;box-shadow:none;background:#fff;color:#111418}
+.tbl:hover{background:#fff;color:#111418;outline:3px solid var(--acc)}
+.tbl.used{background:#d9f2e0}
+.tbl.full{background:#ffd9d3}
+.tbl.hex{background:#111418}
+.tbl.hex>span{background:#fff}
+.tbl.used.hex>span{background:#d9f2e0}
+@media (max-width:900px){.ribbon button{border-radius:6px}}
+/* ===== Hell & freundlich (V12) ===== */
+:root{--ink:#1f2d3d;--mute:#5d6d80;--line:#d6dfea;--paper:#fff;--desk:#eaf1f8;--bar:#fff;--acc:#2f7fd1;--acc2:#1f2d3d;--accd:#2569b0;--soft:#eaf2fc;--bd:#b9c7d8}
+html,body{background:#f4f7fb;color:var(--ink)}
+button{border:1.5px solid var(--bd);border-radius:8px;background:#fff;color:var(--ink);font-weight:600}
+button:hover{background:var(--soft);color:var(--accd);border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{background:var(--accd);border-color:var(--accd);color:#fff}
+button.dng{color:#c0392b;border-color:#e6b4ad}
+button.dng:hover{background:#c0392b;border-color:#c0392b;color:#fff}
+button:disabled:hover{background:var(--acc);color:#fff}
+input,textarea,select{border:1.5px solid var(--bd);border-radius:8px}
+input:focus,textarea:focus{outline:3px solid rgba(47,127,209,.22);border-color:var(--acc)}
+.tile{border:1.5px solid var(--bd);border-radius:12px;background:#fff}
+.tile:hover{border-color:var(--acc);box-shadow:0 6px 18px rgba(47,127,209,.16);transform:translateY(-2px)}
+.chip{background:#f0f5fb;border:1px solid #d6dfea}
+.banner{background:#fff7e0;border:1.5px solid #efdca0;border-radius:10px}
+.top{background:#fff;color:var(--ink);border-bottom:1.5px solid var(--line)}
+.top button{background:#fff;border-color:var(--bd);color:var(--ink)}
+.top button:hover{background:var(--soft);color:var(--accd);border-color:var(--acc)}
+.top button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.top button.acc:hover{background:var(--accd);border-color:var(--accd);color:#fff}
+.top .chip{background:#f0f5fb;border-color:#d6dfea;color:var(--ink)}
+.vp{background-color:#eaf1f8;background-image:radial-gradient(#c8d6e6 1.2px,transparent 1.2px)}
+.idxbar{background:#f7fafd;border-bottom:1px solid var(--line)}
+.idxbar b{border:1px solid #cdd8e5;border-radius:7px}
+.idxbar b.seen{background:#e3f4e8}
+.idxbar b.hand{background:var(--acc);color:#fff;border-color:var(--acc)}
+.side{border-left:1.5px solid var(--line)}
+.card{border:1px solid #cfd9e5;box-shadow:0 1px 2px rgba(31,45,61,.14),0 4px 12px rgba(31,45,61,.07)}
+.card .no{background:var(--acc);color:#fff;border-radius:4px}
+.card .ch{border-bottom:1px solid #e3e9f1}
+.card.tel{border:1.5px solid #6b7c92}
+.card.tel .ch{color:#33445a}
+.card.tel .f{border-bottom:1px solid #8697ad}
+.card.tel .snip{border:1px solid #8697ad}
+.card.sel,.shead.sel{outline:3px solid var(--acc)}
+.shead{box-shadow:0 2px 6px rgba(31,45,61,.2)}
+.shead .n{background:rgba(31,45,61,.72)}
+.tray{background:#dfeaf6;border-top:3px solid #c3d4e8;color:var(--ink)}
+.tray.over{background:#d3f0df}
+.tray .lbl{opacity:1;color:#33465c}
+.tray .empty{opacity:.75}
+.hstack{background:var(--acc);border-color:var(--acc);color:#fff}
+.hstack:hover{background:#fff;color:var(--accd);border-color:var(--acc)}
+.slot{border-color:#a9bbd0;color:#6d7f94;background:rgba(255,255,255,.55)}
+.menu{border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(31,45,61,.18)}
+.menu button:hover{background:var(--soft);color:var(--accd)}
+.menulang{padding:8px 14px 6px;border-top:1px solid var(--line);margin-top:4px}
+.modal{background:rgba(31,45,61,.4)}
+.modal[data-must]{background:#f4f7fb}
+.ibadge{background:#e3effc;color:var(--accd);border-radius:6px}
+.ibrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.stop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.flow>div{background:#fff;border:1.5px solid var(--line);border-radius:10px}
+.flow>div i{background:var(--acc)}
+.team{background:#fff4cf;border:1.5px solid #f0d77a;border-radius:12px}
+.team .tt{color:#7a5600}
+.team .tx{color:var(--ink)}.team .tx b{color:#7a5600}
+.ft{border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.ft .fi{background:var(--soft)!important;border:none;border-radius:10px;color:var(--accd)}
+.choices button{border:1.5px solid var(--bd);border-radius:12px;background:#fff;color:var(--ink)}
+.choices button:hover{background:var(--soft);color:var(--ink)}
+.choices button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.choices button.on small,.choices button.on:hover small{color:#e1eefb}
+.choices button.on:hover{background:var(--acc);color:#fff}
+.floor{background:#f7fafd;border:2px solid #b9c7d8;border-radius:8px}
+.floor .dec{background:#e8eef5;border:1px dashed #b4c3d4;color:#5d6d80}
+.floor .dec.win{background:#d6eaf9;border:none;border-bottom:2px solid #8fbbdd;color:#3d6a8c}
+.floor .dec.bd{background:#4f6d92;color:#fff;border:none}
+.floor .dec.door{background:#f6cf7a;color:#5a4300;border:none}
+.floor .dec.mat{background:#ebe5d4}
+.tbl{border:2px solid #8fa5bf;border-radius:8px;box-shadow:0 1px 2px rgba(31,45,61,.1)}
+.tbl:hover{outline:3px solid rgba(47,127,209,.45)}
+.tbl.hex{background:#8fa5bf}
+.ihead h2{color:var(--ink)}
+.menu button{color:var(--ink)}
+.langsw{display:inline-flex;border:1.5px solid var(--bd);border-radius:8px;overflow:hidden;background:#fff;flex:0 0 auto}
+.langsw button{border:none;border-radius:0;padding:5px 10px;font-size:12.5px;font-weight:700;background:#fff;color:var(--mute);letter-spacing:.03em}
+.langsw button+button{border-left:1.5px solid var(--bd)}
+.langsw button:hover{background:var(--soft);color:var(--accd)}
+.langsw button.on,.langsw button.on:hover{background:var(--acc);color:#fff}
+.top .langsw{margin-left:2px}
+@media (max-width:900px){.side{background:#fbfcfe}.side .body>.sheethead{background:#fbfcfe}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* =====================================================================
+   TICKET-TISCH · LF 6 Phase 1
+   Einzeldatei, keine Abhängigkeiten.
+   URL-Parameter:  ?raum=bgh-lf6   (Raumname, trennt Klassen)
+                   ?gruppen=12     (Anzahl Gruppen)
+                   ?max=5          (Gruppengröße, nur Anzeige)
+                   ?lang=en        (Sprache: de oder en; Standard de, wird gemerkt)
+   Echtzeit-Sync: SUPABASE_URL / SUPABASE_KEY eintragen (siehe README unten).
+   Ohne Eintrag: Testmodus, Sync nur zwischen Tabs desselben Browsers.
+
+   -- Supabase-Einrichtung (SQL) -------------------------------------
+   create table boards(room text, grp int, state jsonb, updated_at timestamptz default now(), primary key(room,grp));
+   alter table boards enable row level security;
+   create policy "anon rw" on boards for all using (true) with check (true);
+   (Realtime Broadcast/Presence braucht keine Tabellen-Replikation.)
+   ===================================================================== */
+const CONFIG={SUPABASE_URL:'',SUPABASE_KEY:''};
+const TICKETS=[{"nr": 1, "name": "Jens Müller", "datum": "04.06.", "zeit": "09:15", "betreff": "Hilfe beim Zurücksetzen meines Passworts", "anrede": "Hallo IT-Team,", "text": "ich habe mein Passwort vergessen und kann mich nicht mehr in mein Benutzerkonto einloggen. Könnten Sie mir bitte beim Zurücksetzen meines Passworts helfen?", "dank": "Vielen Dank im Voraus.", "gruss": "Beste Grüße,", "en": {"betreff": "Help resetting my password", "text": "I forgot my password and can no longer log in to my user account. Could you please help me reset my password?", "anrede": "Hello IT team,", "dank": "Thank you in advance.", "gruss": "Best regards,"}}, {"nr": 2, "name": "Anna Schmidt", "datum": "04.06.", "zeit": "10:30", "betreff": "Unterstützung bei der Einrichtung meines E-Mail-Kontos", "anrede": "Liebe IT-Abteilung,", "text": "ich bin neu im Unternehmen und benötige Hilfe bei der Einrichtung meines E-Mail-Kontos. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help setting up my email account", "text": "I am new to the company and need help setting up my email account. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 3, "name": "Markus Weber", "datum": "04.06.", "zeit": "11:45", "betreff": "Probleme beim Zugriff auf den Netzwerkdrucker", "anrede": "Sehr geehrtes IT-Team,", "text": "ich habe Schwierigkeiten, auf den Netzwerkdrucker zuzugreifen. Könnten Sie mir bitte dabei helfen, das Problem zu lösen?", "dank": "Vielen Dank.", "gruss": "Mit freundlichen Grüßen,", "en": {"betreff": "Problems accessing the network printer", "text": "I am having trouble accessing the network printer. Could you please help me solve the problem?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "Yours sincerely,"}}, {"nr": 4, "name": "Laura Fischer", "datum": "04.06.", "zeit": "13:00", "betreff": "Unterstützung bei der Installation einer Software", "anrede": "Hallo zusammen,", "text": "ich benötige Hilfe bei der Installation einer Standardsoftware auf meinem Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Help installing software", "text": "I need help installing standard software on my computer. Could you please help me with that?", "anrede": "Hello everyone,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 5, "name": "Thomas Becker", "datum": "04.06.", "zeit": "14:15", "betreff": "Probleme mit der Internetverbindung", "anrede": "Hi IT-Team,", "text": "ich habe Probleme mit meiner Internetverbindung. Könnten Sie mir bitte dabei helfen, das Problem zu beheben?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Problems with my internet connection", "text": "I am having problems with my internet connection. Could you please help me fix the problem?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 6, "name": "Julia Schneider", "datum": "04.06.", "zeit": "15:30", "betreff": "Unterstützung bei der Einrichtung einer VPN-Verbindung", "anrede": "Hallo IT-Support,", "text": "ich benötige Hilfe bei der Einrichtung einer VPN-Verbindung, um von zu Hause aus arbeiten zu können. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help setting up a VPN connection", "text": "I need help setting up a VPN connection so that I can work from home. Could you please help me with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 7, "name": "Michael Wagner", "datum": "04.06.", "zeit": "16:45", "betreff": "Probleme mit der Bildschirmauflösung", "anrede": "Sehr geehrtes IT-Team,", "text": "ich habe Probleme mit der Bildschirmauflösung meines Monitors. Könnten Sie mir bitte dabei helfen, die richtige Auflösung einzustellen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Problems with the screen resolution", "text": "I am having problems with the screen resolution of my monitor. Could you please help me set the correct resolution?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 8, "name": "Sarah Meyer", "datum": "05.06.", "zeit": "09:00", "betreff": "Probleme mit der E-Mail-Synchronisation", "anrede": "Hallo IT-Abteilung,", "text": "ich habe Schwierigkeiten, meine E-Mails auf verschiedenen Geräten zu synchronisieren. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Problems with email synchronization", "text": "I am having difficulty synchronizing my emails across different devices. Could you please help me with that?", "anrede": "Hello IT department,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 9, "name": "Peter Schulz", "datum": "05.06.", "zeit": "10:15", "betreff": "Unterstützung bei der Datensicherung", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe bei der Sicherung meiner Daten. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Help with data backup", "text": "I need help backing up my data. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 10, "name": "Maria Hoffmann", "datum": "05.06.", "zeit": "11:30", "betreff": "Unterstützung beim Update einer Software", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe beim Update einer Software auf meinem Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help updating software", "text": "I need help updating software on my computer. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 11, "name": "Andreas Schäfer", "datum": "05.06.", "zeit": "12:45", "betreff": "Probleme mit der Druckerwarteschlange", "anrede": "Sehr geehrtes IT-Team,", "text": "ein Druckauftrag hängt in der Warteschlange fest und ich kann nicht drucken. Könnten Sie mir bitte dabei helfen, das Problem zu lösen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Problems with the print queue", "text": "A print job is stuck in the queue and I cannot print. Could you please help me solve the problem?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 12, "name": "Lisa Bauer", "datum": "05.06.", "zeit": "14:00", "betreff": "Probleme mit Maus/Tastatur", "anrede": "Hallo IT-Support,", "text": "meine Maus oder Tastatur funktioniert nicht richtig. Könnten Sie mir bitte dabei helfen, das Problem zu beheben?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Problems with mouse/keyboard", "text": "My mouse or keyboard is not working properly. Could you please help me fix the problem?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 13, "name": "Frank Koch", "datum": "05.06.", "zeit": "15:15", "betreff": "Unterstützung beim Verbinden eines Netzlaufwerks", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe beim Verbinden eines Netzlaufwerks. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Help connecting a network drive", "text": "I need help connecting a network drive. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 14, "name": "Sandra Richter", "datum": "05.06.", "zeit": "16:30", "betreff": "Unterstützung bei der Einrichtung meiner E-Mail-Signatur", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Einrichtung meiner E-Mail-Signatur. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help setting up my email signature", "text": "I need help setting up my email signature. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 15, "name": "Stefan Klein", "datum": "06.06.", "zeit": "09:00", "betreff": "Probleme mit flackerndem Bildschirm", "anrede": "Sehr geehrtes IT-Team,", "text": "mein Bildschirm flackert und ich benötige Hilfe, um das Problem zu beheben. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Problems with a flickering screen", "text": "My screen is flickering and I need help to fix the problem. Could you please help me with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 16, "name": "Claudia Wolf", "datum": "06.06.", "zeit": "10:15", "betreff": "Unterstützung bei der Deinstallation einer Software", "anrede": "Hallo IT-Support,", "text": "ich benötige Hilfe bei der Deinstallation einer Software auf meinem Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Help uninstalling software", "text": "I need help uninstalling software on my computer. Could you please help me with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 17, "name": "Patrick Neumann", "datum": "06.06.", "zeit": "11:30", "betreff": "Unterstützung bei der Durchführung eines Antivirus-Scans", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe bei der Durchführung eines Antivirus-Scans auf meinem Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Help running an antivirus scan", "text": "I need help running an antivirus scan on my computer. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 18, "name": "Melanie Schwarz", "datum": "06.06.", "zeit": "12:45", "betreff": "Unterstützung bei der Installation eines Druckertreibers", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Installation eines Druckertreibers für meinen Netzwerkdrucker. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help installing a printer driver", "text": "I need help installing a printer driver for my network printer. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 19, "name": "Oliver Zimmermann", "datum": "06.06.", "zeit": "14:00", "betreff": "Probleme mit Lautsprechern", "anrede": "Hallo IT-Support,", "text": "meine Lautsprecher funktionieren nicht richtig. Könnten Sie mir bitte dabei helfen, das Problem zu beheben?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Problems with speakers", "text": "My speakers are not working properly. Could you please help me fix the problem?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 20, "name": "Christina Krüger", "datum": "06.06.", "zeit": "15:15", "betreff": "Unterstützung bei der Anpassung der Webbrowser-Einstellungen", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe bei der Anpassung meiner Webbrowser-Einstellungen. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Help adjusting web browser settings", "text": "I need help adjusting my web browser settings. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 21, "name": "Christian Hofmann", "datum": "06.06.", "zeit": "16:30", "betreff": "Netzwerkdrucker hinzufügen und konfigurieren", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe beim Hinzufügen und Konfigurieren eines Netzwerkdruckers. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Adding and configuring a network printer", "text": "I need help adding and configuring a network printer. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 22, "name": "Daniela Hartmann", "datum": "07.06.", "zeit": "09:00", "betreff": "Verwaltung von Benutzerrechten", "anrede": "Sehr geehrtes IT-Team,", "text": "ich benötige spezielle Benutzerrechte für eine Anwendung. Könnten Sie mir bitte dabei helfen, diese Rechte zu erhalten?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Managing user permissions", "text": "I need special user permissions for an application. Could you please help me obtain these permissions?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 23, "name": "Alexander Lorenz", "datum": "07.06.", "zeit": "10:15", "betreff": "Lösung von Softwarekonflikten", "anrede": "Hallo IT-Support,", "text": "ich habe Probleme mit Konflikten zwischen zwei installierten Programmen. Könnten Sie mir bitte dabei helfen, diese Konflikte zu lösen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Resolving software conflicts", "text": "I am having problems with conflicts between two installed programs. Could you please help me resolve these conflicts?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 24, "name": "Katharina Lange", "datum": "07.06.", "zeit": "11:30", "betreff": "Wiederkehrende Netzwerkverbindungsprobleme", "anrede": "Hi IT-Team,", "text": "ich habe wiederkehrende Probleme mit meiner Netzwerkverbindung. Könnten Sie mir bitte dabei helfen, diese Probleme zu beheben?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Recurring network connection problems", "text": "I keep having problems with my network connection. Could you please help me fix these problems?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 25, "name": "Benjamin Simon", "datum": "07.06.", "zeit": "12:45", "betreff": "Unterstützung bei der Einrichtung einer Remote-Desktop-Verbindung", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Einrichtung einer Remote-Desktop-Verbindung. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help setting up a Remote Desktop connection", "text": "I need help setting up a Remote Desktop connection. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 26, "name": "Johanna Walter", "datum": "07.06.", "zeit": "14:00", "betreff": "Probleme mit Outlook-Profil", "anrede": "Sehr geehrtes IT-Team,", "text": "ich habe Probleme mit meinem Outlook-Profil und benötige eine Reparatur. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Problems with Outlook profile", "text": "I am having problems with my Outlook profile and it needs to be repaired. Could you please help me with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 27, "name": "Tobias Frank", "datum": "07.06.", "zeit": "15:15", "betreff": "Unterstützung bei der Datenwiederherstellung", "anrede": "Hallo IT-Support,", "text": "ich habe versehentlich Daten gelöscht und benötige Hilfe bei der Wiederherstellung. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Help with data recovery", "text": "I accidentally deleted data and need help recovering it. Could you please help me with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 28, "name": "Nadine Böhm", "datum": "07.06.", "zeit": "16:30", "betreff": "Verwaltung der Netzwerkdruckerwarteschlange", "anrede": "Hi IT-Team,", "text": "ich habe Probleme mit der Netzwerkdruckerwarteschlange. Könnten Sie mir bitte dabei helfen, diese zu verwalten?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Managing the network printer queue", "text": "I am having problems with the network printer queue. Could you please help me manage it?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 29, "name": "Florian Berger", "datum": "07.06.", "zeit": "17:45", "betreff": "Unterstützung bei der E-Mail-Archivierung", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Archivierung meiner E-Mails. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help with email archiving", "text": "I need help archiving my emails. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 30, "name": "Sabrina Roth", "datum": "07.06.", "zeit": "18:00", "betreff": "Konfiguration der Sicherheitssoftware", "anrede": "Sehr geehrtes IT-Team,", "text": "ich benötige Hilfe bei der Konfiguration meiner Sicherheitssoftware. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Configuring the security software", "text": "I need help configuring my security software. Could you please help me with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 31, "name": "Dennis Fuchs", "datum": "07.06.", "zeit": "18:15", "betreff": "Probleme beim Netzwerkzugriff", "anrede": "Hallo IT-Support,", "text": "ich habe Probleme beim Zugriff auf eine bestimmte Netzwerkressource. Könnten Sie mir bitte dabei helfen, das Problem zu lösen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Problems accessing the network", "text": "I am having problems accessing a specific network resource. Could you please help me solve the problem?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 32, "name": "Melanie Arnold", "datum": "07.06.", "zeit": "18:30", "betreff": "Aktivierung einer Softwarelizenz", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe bei der Aktivierung einer Softwarelizenz. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Activating a software license", "text": "I need help activating a software license. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 33, "name": "Markus Busch", "datum": "07.06.", "zeit": "18:45", "betreff": "Unterstützung bei der Datenmigration", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Migration meiner Daten auf einen neuen Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help with data migration", "text": "I need help migrating my data to a new computer. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 34, "name": "Claudia Pfeiffer", "datum": "07.06.", "zeit": "19:00", "betreff": "Wartung eines Netzwerkdruckers", "anrede": "Sehr geehrtes IT-Team,", "text": "unser Netzwerkdrucker benötigt Wartung und Reinigung. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Maintenance of a network printer", "text": "Our network printer needs maintenance and cleaning. Could you please help me with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 35, "name": "Felix Wolf", "datum": "07.06.", "zeit": "19:15", "betreff": "Unterstützung bei der Einrichtung von E-Mail-Filtern", "anrede": "Hallo IT-Support,", "text": "ich benötige Hilfe bei der Einrichtung von E-Mail-Filtern. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Help setting up email filters", "text": "I need help setting up email filters. Could you please help me with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 36, "name": "Christina König", "datum": "07.06.", "zeit": "19:30", "betreff": "Probleme mit langsamer Netzwerkgeschwindigkeit", "anrede": "Hi IT-Team,", "text": "ich habe Probleme mit langsamer Netzwerkgeschwindigkeit. Könnten Sie mir bitte dabei helfen, das Problem zu beheben?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Problems with slow network speed", "text": "I am having problems with slow network speed. Could you please help me fix the problem?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 37, "name": "Michael Schröder", "datum": "07.06.", "zeit": "19:45", "betreff": "Unterstützung bei der Konfiguration der Firewall-Einstellungen", "anrede": "Liebe IT-Abteilung,", "text": "ich benötige Hilfe bei der Konfiguration der Firewall-Einstellungen. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Help configuring the firewall settings", "text": "I need help configuring the firewall settings. Could you please help me with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 38, "name": "Laura Braun", "datum": "07.06.", "zeit": "20:00", "betreff": "Probleme mit der Softwarekompatibilität", "anrede": "Sehr geehrtes IT-Team,", "text": "ich habe Probleme mit der Kompatibilität einer Software auf meinem System. Könnten Sie mir bitte dabei helfen, das Problem zu lösen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Problems with software compatibility", "text": "I am having problems with the compatibility of a piece of software on my system. Could you please help me solve the problem?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 39, "name": "Peter Weiß", "datum": "07.06.", "zeit": "20:15", "betreff": "Probleme mit Windows-Benutzerprofil", "anrede": "Hallo IT-Support,", "text": "ich habe Probleme mit meinem Windows-Benutzerprofil. Könnten Sie mir bitte dabei helfen, das Problem zu beheben?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Problems with Windows user profile", "text": "I am having problems with my Windows user profile. Could you please help me fix the problem?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 40, "name": "Anna Jung", "datum": "07.06.", "zeit": "20:30", "betreff": "Unterstützung bei der Durchführung von Sicherheitsupdates", "anrede": "Hi IT-Team,", "text": "ich benötige Hilfe bei der Durchführung von Sicherheitsupdates auf meinem Computer. Könnten Sie mir bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Help installing security updates", "text": "I need help installing security updates on my computer. Could you please help me with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 41, "name": "Thomas Becker", "datum": "04.06.", "zeit": "09:00", "betreff": "Dringend: Serverausfall", "anrede": "Sehr geehrtes IT-Team,", "text": "ein wichtiger Unternehmensserver ist ausgefallen und muss schnellstmöglich wiederhergestellt werden. Könnten Sie bitte sofort Unterstützung leisten?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Urgent: server outage", "text": "An important company server has failed and must be restored as quickly as possible. Could you please provide support immediately?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 42, "name": "Julia Schneider", "datum": "04.06.", "zeit": "10:30", "betreff": "Implementierung einer Netzwerksegmentierung", "anrede": "Hallo IT-Support,", "text": "wir benötigen Unterstützung bei der Implementierung einer komplexen Netzwerksegmentierung. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Implementing network segmentation", "text": "We need support implementing a complex network segmentation. Could you please help us with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 43, "name": "Michael Wagner", "datum": "04.06.", "zeit": "12:00", "betreff": "Optimierung und Performance-Tuning einer Datenbank", "anrede": "Hi IT-Team,", "text": "unsere Unternehmensdatenbank benötigt Optimierung und Performance-Tuning. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Database optimization and performance tuning", "text": "Our company database needs optimization and performance tuning. Could you please help us with that?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 44, "name": "Sarah Meyer", "datum": "04.06.", "zeit": "13:30", "betreff": "Durchführung einer Netzwerksicherheitsanalyse", "anrede": "Liebe IT-Abteilung,", "text": "wir benötigen eine umfassende Netzwerksicherheitsanalyse. Könnten Sie uns bitte dabei unterstützen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Carrying out a network security analysis", "text": "We need a comprehensive network security analysis. Could you please support us with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 45, "name": "Peter Schulz", "datum": "04.06.", "zeit": "15:00", "betreff": "Aufsetzen und Konfigurieren eines virtuellen Servers", "anrede": "Sehr geehrtes IT-Team,", "text": "wir benötigen Unterstützung beim Aufsetzen und Konfigurieren eines neuen virtuellen Servers. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Setting up and configuring a virtual server", "text": "We need support setting up and configuring a new virtual server. Could you please help us with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 46, "name": "Maria Hoffmann", "datum": "04.06.", "zeit": "16:30", "betreff": "Erweiterte Datenwiederherstellung erforderlich", "anrede": "Hallo IT-Support,", "text": "nach einem schweren Datenverlust benötigen wir erweiterte Datenwiederherstellungsmaßnahmen. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Advanced data recovery required", "text": "After a severe data loss, we need advanced data recovery measures. Could you please help us with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}, {"nr": 47, "name": "Andreas Schäfer", "datum": "05.06.", "zeit": "09:00", "betreff": "Performance-Optimierung einer Unternehmensanwendung", "anrede": "Hi IT-Team,", "text": "eine unserer Unternehmensanwendungen benötigt Performance-Optimierung und Fehlerbehebung. Könnten Sie uns bitte unterstützen?", "dank": "Vielen Dank.", "gruss": "Viele Grüße,", "en": {"betreff": "Performance optimization of a business application", "text": "One of our business applications needs performance optimization and troubleshooting. Could you please support us?", "anrede": "Hi IT team,", "dank": "Thank you.", "gruss": "Warm regards,"}}, {"nr": 48, "name": "Lisa Bauer", "datum": "05.06.", "zeit": "10:30", "betreff": "Upgrade der Netzwerkinfrastruktur", "anrede": "Liebe IT-Abteilung,", "text": "wir benötigen ein umfassendes Upgrade unserer Netzwerkinfrastruktur. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Freundliche Grüße,", "en": {"betreff": "Network infrastructure upgrade", "text": "We need a comprehensive upgrade of our network infrastructure. Could you please help us with that?", "anrede": "Dear IT department,", "dank": "Thank you.", "gruss": "Kind regards,"}}, {"nr": 49, "name": "Frank Koch", "datum": "05.06.", "zeit": "12:00", "betreff": "Erstellung eines Compliance-Berichts", "anrede": "Sehr geehrtes IT-Team,", "text": "wir benötigen einen Compliance-Bericht für IT-Sicherheitsstandards. Könnten Sie uns bitte dabei unterstützen?", "dank": "Vielen Dank.", "gruss": "Mit besten Grüßen,", "en": {"betreff": "Creating a compliance report", "text": "We need a compliance report for IT security standards. Could you please support us with that?", "anrede": "Dear IT team,", "dank": "Thank you.", "gruss": "With best regards,"}}, {"nr": 50, "name": "Sandra Richter", "datum": "05.06.", "zeit": "13:30", "betreff": "Erweiterte Firewall-Konfiguration", "anrede": "Hallo IT-Support,", "text": "wir benötigen eine erweiterte Firewall-Konfiguration für unser komplexes Netzwerk. Könnten Sie uns bitte dabei helfen?", "dank": "Vielen Dank.", "gruss": "Beste Grüße,", "en": {"betreff": "Advanced firewall configuration", "text": "We need an advanced firewall configuration for our complex network. Could you please help us with that?", "anrede": "Hello IT support,", "dank": "Thank you.", "gruss": "Best regards,"}}];
+
+window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999999;background:#fee2e2;border:1px solid #f87171;color:#7f1d1d;padding:8px 12px;border-radius:8px;font:13px system-ui';d.textContent='Fehler / Error: '+(e.message||'unbekannt')+(e.lineno?' (Zeile '+e.lineno+')':'');document.body.appendChild(d)});
+let Q;try{Q=new URLSearchParams(location.search)}catch(e){Q=new URLSearchParams('')}
+const ROOM=(Q.get('raum')||'lf6-phase1').replace(/[^\w-]/g,'')||'lf6';
+/* ---------------- Sprache / Language (DE | EN) ---------------- */
+let LANG=(()=>{let l=null;try{l=Q.get('lang')||localStorage.getItem('tb_lang')}catch(e){}return l==='en'?'en':'de'})();
+const L=(de,en)=>LANG==='en'?en:de;
+const E=(de,en)=>({de,en});
+const evs=e=>e&&typeof e==='object'?(e[LANG]||e.de||''):(e||'');
+const LANGHOOKS=new Set();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TX=t=>(LANG==='en'&&t.en)?Object.assign({},t,t.en):t;
+const dtxt=t=>{if(LANG!=='en')return t.datum;const m=/^(\d+)\.(\d+)/.exec(t.datum||'');return m?MON[+m[2]-1]+' '+(+m[1]):t.datum};
+const when=t=>dtxt(t)+(LANG==='en'?', ':' ')+t.zeit;
+const whenFull=t=>LANG==='en'?dtxt(t)+', '+t.zeit:t.datum+', '+t.zeit+' Uhr';
+const sn=s=>s.sys?L('Angesehen','Viewed'):s.name;
+const langSw=()=>`<span class="langsw" role="group" aria-label="Sprache / Language"><button type="button" data-l="de" class="${LANG==='de'?'on':''}">DE</button><button type="button" data-l="en" class="${LANG==='en'?'on':''}">EN</button></span>`;
+const setTitle=()=>{document.title=L('Ticket-Tisch · LF 6 Phase 1','Ticket Table · Learning Field 6, Phase 1')};
+function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem('tb_lang',l)}catch(e){}
+  document.documentElement.lang=l;setTitle();
+  document.querySelectorAll('.langsw button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  [...LANGHOOKS].forEach(f=>{try{f()}catch(e){}})}
+document.addEventListener('click',e=>{const b=e.target.closest('.langsw button');if(b)setLang(b.dataset.l)});
+document.documentElement.lang=LANG;setTitle();
+/* Raumplan: Koordinaten in einem 200 x 100 Raster. k: tab=Gruppentisch, st=Stehtisch, hex=Sechseck-Tisch, d=nur Deko (nicht wählbar) */
+const ROOMS=(()=>{let n=0;const T=(k,x,y,w,h,mx)=>({k,x,y,w,h,g:++n,mx});const D=(x,y,w,h,l,c,r)=>({k:'d',x,y,w,h,l,c,r});
+ const r1=[D(0,0,200,3,'Fenster','win')];
+ for(let i=0;i<6;i++)r1.push(T('tab',+(i*35.6).toFixed(1),4,22,14));
+ r1.push(T('tab',0,43,22,14),T('tab',0,84,22,14));
+ r1.push(T('lt',164,34,36,10),T('lt',164,56,36,10),
+  D(67,95,12,4,'Tür','door'),D(86,90,12,9,'Material','mat'),D(103,93,22,4,'Smartboard','bd',-18),D(126,93,22,4,'Smartboard','bd',18),D(150,80,22,19,'Lehrerinsel'),D(178,95,10,4,'Tür','door'));
+ const r2=[D(0,28,3,44,'','bd'),D(6,78,12,14,'Pult')];
+ r2.push(D(6,0,14,4,'Tür','door'));
+ for(let i=0;i<5;i++)r2.push(T('lt',+(30+i*38.5).toFixed(1),4,9,28));
+ r2.push(T('hex',45,38,22,22));
+ r2.push(T('tab',178,40,22,14),T('tab',156,40,22,14));
+ for(let i=0;i<3;i++)r2.push(T('tab',50+i*30,80,22,14));
+ r2.push(D(176,80,20,16,'Sitzsäcke','bag'));
+ return [{name:'103',sub:'Fensterfront oben · Smartboards unten',subEn:'Windows at the top · smartboards at the bottom',items:r1},{name:'107',sub:'Smartboard links · Sitzsäcke hinten rechts',subEn:'Smartboard on the left · beanbags at the back right',items:r2}];
+})();
+const DEC_EN={'Fenster':'Windows','Tür':'Door','Material':'Supplies','Smartboard':'Smartboard','Lehrerinsel':'Teacher island','Pult':'Desk','Sitzsäcke':'Beanbags'};
+const MAXOF=g=>{for(const r of ROOMS)for(const i of r.items)if(i.g===g&&i.mx&&!Q.get('max'))return i.mx;return MAXMEM};
+const PLAN=!Q.get('gruppen');
+const PLANN=ROOMS.reduce((a,r)=>a+r.items.filter(i=>i.g).length,0);
+const NGROUPS=PLAN?PLANN:Math.max(1,Math.min(40,+Q.get('gruppen')||12));
+const MAXMEM=+Q.get('max')||5;
+const TEACHER=false;
+const CW=200,CH=124,HH=38,FAN=46;
+const ICONS={
+ hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.8-2.4L4.6 14.9a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',
+ stack:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>',
+ note:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8 12h8M8 16h6"/>',
+ tap:'<path d="M5 3l14 7-6 2-2 6z"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ lock:'<path d="M6 11h12v9H6z"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+ users:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 6.5"/><path d="M18 14a6 6 0 0 1 3.5 6"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ down:'<path d="M12 4v14M6 12l6 6 6-6"/>',
+ out:'<path d="M12 20V6M6 12l6-6 6 6"/>',
+ mail:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 7 9-7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ pencil:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>'
+};
+const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const CLIP='<svg class="clip" viewBox="0 0 20 60" fill="none" stroke="#7b838d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20V8.5a4 4 0 0 0-8 0V46a6 6 0 0 0 12 0V14"/></svg>';
+
+const COLORS=['#e4572e','#2e86ab','#6f9a1f','#a259c4','#d99a00','#17a398','#d6336c','#5c6ac4'];
+const SCOLS=['#ffe27a','#9fe3c0','#a5d8ff','#ffb3c7','#ffc78a','#d6c8ff','#cfe86a','#9eeaf2'];
+const TMAP={};TICKETS.forEach(t=>TMAP[String(t.nr)]=t);
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rnd5=()=>Math.random().toString(36).slice(2,7);
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
+
+/* Die ID gilt pro Browser-Tab (sessionStorage): Neuladen behält sie, zwei Tabs sind zwei Personen. */
+const me={uid:ss.get('tb_uid')||('u'+rnd5()+rnd5()),name:ss.get('tb_name')||ls.get('tb_name')||''};
+ss.set('tb_uid',me.uid);
+me.color=COLORS[hash(me.uid)%COLORS.length];
+
+/* Persönliche Daten: bleiben im Browser des Schülers, werden nie an den Server gesendet (außer Notiz wird geteilt). */
+const P={notes:{},seen:{},def:null};let storageOK=true;
+try{localStorage.setItem('tb_test','1');localStorage.removeItem('tb_test')}catch(e){storageOK=false}
+const marks=id=>(P.notes[id]&&P.notes[id].text?ic('pencil',11)+' ':'')+(P.seen[id]?ic('check',11)+' ':'');
+const isMobile=()=>window.matchMedia('(max-width:900px)').matches;
+function showRules(must,g,onPick){
+  const m=document.createElement('div');m.className='modal';if(must)m.dataset.must='1';
+  let pick=P.def||null,page=1;
+  const tile=(n,icn,col,h,tx)=>`<div class="ft"><div class="fi">${icn}</div><div><b>${h}</b><span>${tx}</span></div></div>`;
+  const badge=()=>`<div class="ibrow"><div class="ibadge">${L('LF 6 · Phase 1','Learning Field 6 · Phase 1')}</div>${langSw()}</div>`;
+  const p1=()=>`<div class="ihead">${badge()}<h2>${L('Willkommen am Ticket-Tisch','Welcome to the Ticket Table')}</h2>
+    ${must?'<div class="imem" id="imem"></div>':''}
+    <p>${L('<b>Euer Auftrag:</b> Ihr seid die Supportabteilung der Solutions IT. Einige Tickets sind liegen geblieben. Lest sie, erkennt das Problem und sortiert sie in sinnvolle Stapel. <i>Die Tickets zu bearbeiten ist nicht eure Aufgabe.</i>','<b>Your task:</b> You are the support department of Solutions IT. Some tickets have been left unattended. Read them, identify the problem and sort them into sensible stacks. <i>Working on the tickets is not your task.</i>')}</p></div>
+    <div class="flow"><div><i>1</i><span>${L('Zettel antippen','Tap a slip')}<small>${L('und lesen','and read it')}</small></span></div><u>›</u><div><i>2</i><span>${L('Problem erkennen','Identify the problem')}<small>${L('Notiz machen','make a note')}</small></span></div><u>›</u><div><i>3</i><span>${L('In Stapel legen','Put into stacks')}<small>${L('nach Problemart','by type of problem')}</small></span></div></div>
+    <div class="team"><div class="tt">${ic('chat',22)} ${L('Vor allem: Kommuniziert miteinander!','Above all: talk to each other!')}</div><div class="tx">${L('Ihr löst die Aufgabe <b>als Team</b>. Sprecht über das, was ihr gelesen habt. Sprecht über eure Notizen. Benennt und sortiert die Tickets <b>gemeinsam</b> zum Erfolg.','You solve the task <b>as a team</b>. Talk about what you have read. Talk about your notes. Name and sort the tickets <b>together</b> and succeed together.')}</div></div>
+    <h3 class="isec">${L('Das könnt ihr tun','What you can do')}</h3>
+    <div class="ftiles">
+     ${tile(0,ic('tap',22),'',L('Zettel öffnen','Open a slip'),L('Antippen oder anklicken, dann steht unten ein Menüband mit allen Aktionen. Ziehen verschiebt den Zettel.','Tap or click it, and a ribbon with all actions appears at the bottom. Drag to move the slip.'))}
+     ${tile(0,ic('stack',22),'',L('Stapel bilden und benennen','Create and name stacks'),L('Einen frei liegenden Zettel auf einen anderen legen: wird der Rand grün, entsteht ein Stapel. Den Namen vergebt ihr jederzeit auf dem Haftzettel.','Drop a free-lying slip onto another one: when the outline turns green, a stack is created. You can name it any time on the sticky note.'))}
+     ${tile(0,ic('hand',22),'',L('Hand','Hand'),L('Zettel in die Hand nehmen, um sie sortiert zu halten. Mit „Stapel aus Hand“ wird daraus ein Stapel.','Take slips into your hand to keep them sorted. “Stack from hand” turns them into a stack.'))}
+     ${tile(0,ic('note',22),'',L('Notizen','Notes'),L('Zu jedem Ticket gibt es ein Notizfeld für eure Gedanken.','Every ticket has a note field for your thoughts.'))}
+    </div>
+    <button class="pri" id="rNext" style="width:100%;padding:13px;font-size:16px;margin-top:16px">${L('Weiter','Next')}</button>`;
+  const p2=()=>`<div class="ihead">${badge()}<h2>${L('Eure Notizen: privat oder geteilt?','Your notes: private or shared?')}</h2>
+    <p>${L('Das gilt als Standard für neue Notizen. Bei jeder Notiz könnt ihr das einzeln ändern. ','This is the default for new notes. You can change it for each note individually. ')}${must?L('<b>Jede Person wählt für sich.</b>','<b>Everyone chooses for themselves.</b>'):''}</p></div>
+    <div class="choices"><button type="button" data-c="private"><span>${ic('lock',28)}</span><b>${L('Privat','Private')}</b><small>${L('Nur ich sehe meine Notizen, bis ich sie teile.','Only I can see my notes until I share them.')}</small></button><button type="button" data-c="share"><span>${ic('users',28)}</span><b>${L('Geteilt','Shared')}</b><small>${L('Alle in der Gruppe sehen meine Notizen sofort.','Everyone in the group sees my notes immediately.')}</small></button></div>
+    <div style="display:flex;gap:10px;margin-top:18px"><button id="rBack" style="padding:13px 18px;font-size:16px">‹ ${L('Zurück','Back')}</button><button class="pri" id="rOk" style="flex:1;padding:13px;font-size:16px">${must?L('Los geht’s','Let’s go'):L('Fertig','Done')}</button></div>`;
+  const box=document.createElement('div');box.className='box intro';m.appendChild(box);document.body.appendChild(m);
+  const members=()=>{const el=m.querySelector('#imem');if(!el)return;const LM=(window.__tb&&window.__tb.B&&window.__tb.B.members)||[];
+    el.innerHTML='<b>'+L('Am Tisch:','At the table:')+'</b> '+(LM.length?LM.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' '):'…')+'<small>'+L('Startet, wenn alle aus eurer Gruppe da sind.','Start once everyone from your group is here.')+'</small>'};
+  const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}members()},1000);
+  const draw=()=>{
+    box.innerHTML=page===1?p1():p2();box.scrollTop=0;
+    if(page===1){members();$('#rNext',box).onclick=()=>{page=2;draw()}}
+    else{
+      const ok=$('#rOk',box);
+      const sync=()=>{box.querySelectorAll('.choices button').forEach(b=>b.classList.toggle('on',b.dataset.c===pick));ok.disabled=must&&!pick;ok.style.opacity=ok.disabled?.45:1};
+      sync();
+      box.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>{pick=b.dataset.c;sync()});
+      $('#rBack',box).onclick=()=>{page=1;draw()};
+      ok.onclick=()=>{if(must&&!pick)return;if(pick&&onPick)onPick(pick);if(must&&g)try{sessionStorage.setItem('tb_rules_g'+g,'1')}catch(e){}clearInterval(iv);m.remove()};
+    }
+  };
+  const hook=()=>{if(!document.body.contains(m)){LANGHOOKS.delete(hook);return}draw()};LANGHOOKS.add(hook);
+  draw();
+  if(!must)m.onclick=e=>{if(e.target===m){clearInterval(iv);m.remove()}};
+}
+function askConfirm(msg,ok,danger){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box" style="max-width:430px"><p style="margin:0 0 16px;font-size:15px">${esc(msg)}</p><div class="btns" style="margin:0"><button class="${danger?'dng':'pri'}" id="aOk">${esc(ok||'OK')}</button><button id="aNo">${L('Abbrechen','Cancel')}</button></div></div>`;
+  document.body.appendChild(m);const end=v=>{m.remove();res(v)};$('#aOk',m).onclick=()=>end(true);$('#aNo',m).onclick=()=>end(false);m.onclick=e=>{if(e.target===m)end(false)}})}
+
+let lastTs=0;const now=()=>(lastTs=Math.max(Date.now(),lastTs+1));
+const pad=n=>String(n).padStart(2,'0');
+const timeStr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+
+/* ---------------- Zustand ---------------- */
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const HEAP={x:260,y:150,w:640,h:440};
+function seedState(){
+  const r=mulberry32(20260601),ids=TICKETS.map(t=>String(t.nr));
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const cards={};
+  ids.forEach((id,i)=>{cards[id]={x:Math.round(HEAP.x+r()*(HEAP.w-CW)),y:Math.round(HEAP.y+r()*(HEAP.h-CH)),z:i+1,s:null,h:null,hn:'',d:null}});
+  const stacks={seen:{name:'Angesehen',col:'#d5dae0',x:1020,y:150,fan:false,keep:true,sys:1}};
+  return{cards,stacks,custom:{},notes:{},ts:{},epoch:0};
+}
+let S=null,maxZ=100;
+function applyOps(ops){
+  for(const op of ops){
+    if(op.t==='reset'){if(op.ts<=S.epoch)continue;S=seedState();S.epoch=op.ts;continue}
+    if(op.ts<S.epoch)continue;
+    const key=op.t+':'+op.id;
+    if((S.ts[key]||0)>op.ts)continue;
+    S.ts[key]=op.ts;
+    if(op.t==='card'){
+      if(op.p===null)delete S.cards[op.id];
+      else{const c=S.cards[op.id]||(S.cards[op.id]={x:0,y:0,z:1,s:null,h:null,hn:'',d:null});Object.assign(c,op.p);if(c.z>maxZ)maxZ=c.z}
+    }else if(op.t==='stack'){
+      if(op.p===null)delete S.stacks[op.id];else S.stacks[op.id]=Object.assign(S.stacks[op.id]||{},op.p);
+    }else if(op.t==='custom'){
+      if(op.p===null)delete S.custom[op.id];else S.custom[op.id]=Object.assign(S.custom[op.id]||{},op.p);
+    }else if(op.t==='note'){
+      if(op.p===null)delete S.notes[op.id];else S.notes[op.id]=Object.assign(S.notes[op.id]||{},op.p);
+    }
+  }
+}
+const recalcZ=()=>{maxZ=100;for(const c of Object.values(S.cards))if(c.z>maxZ)maxZ=c.z};
+
+/* ---------------- Sync-Adapter ---------------- */
+function LocalAdapter(){
+  const A={mode:'local'};
+  const key=g=>`tb:${ROOM}:g${g}`;
+  A.load=async g=>{try{return JSON.parse(ls.get(key(g)))}catch(e){return null}};
+  A.save=(g,s)=>ls.set(key(g),JSON.stringify(s));
+  A.join=(g,h)=>{
+    const bc=new BroadcastChannel(`tb-${ROOM}-g${g}`);const mem={};
+    const self={uid:me.uid,name:me.name,color:me.color};
+    const emit=()=>{const t=Date.now();for(const k in mem)if(t-mem[k].t>6500)delete mem[k];h.members([self,...Object.values(mem).map(m=>m.m)])};
+    bc.onmessage=e=>{const m=e.data;
+      if(m.k==='ops')h.ops(m);
+      else if(m.k==='cur')h.cursor(m);
+      else if(m.k==='hb'){mem[m.m.uid]={m:m.m,t:Date.now()};emit()}
+      else if(m.k==='hello'){bc.postMessage({k:'hb',m:self})}
+      else if(m.k==='bye'){delete mem[m.uid];emit()}};
+    const hb=()=>{if(!h.view)bc.postMessage({k:'hb',m:self});emit()};
+    if(!h.view)bc.postMessage({k:'hello'});hb();const iv=setInterval(hb,2000);
+    return{send:m=>bc.postMessage({k:'ops',...m}),cursor:m=>bc.postMessage({k:'cur',...m}),
+      leave:()=>{if(h.closed)return;h.closed=true;clearInterval(iv);try{bc.postMessage({k:'bye',uid:me.uid});bc.close()}catch(e){}}};
+  };
+  A.lobby=(onCounts)=>{
+    const bc=new BroadcastChannel(`tb-${ROOM}-lobby`);const seen={};
+    const calc=()=>{const t=Date.now(),by={};for(const u in seen){if(t-seen[u].t>6500){delete seen[u];continue}(by[seen[u].g]=by[seen[u].g]||[]).push(seen[u].m)}onCounts(by)};
+    bc.onmessage=e=>{if(e.data.k==='lob'){seen[e.data.m.uid]={m:e.data.m,g:e.data.g,t:Date.now()};calc()}};
+    const iv=setInterval(calc,2000);
+    return{announce:g=>bc.postMessage({k:'lob',g,m:{uid:me.uid,name:me.name,color:me.color}}),stop:()=>{clearInterval(iv);bc.close()}};
+  };
+  A.peek=async g=>A.load(g);
+  A.reset=async g=>{const s=seedState();s.epoch=now();A.save(g,s);const bc=new BroadcastChannel(`tb-${ROOM}-g${g}`);bc.postMessage({k:'ops',ops:[{t:'reset',ts:s.epoch}],ev:'Lehrkraft hat den Tisch zurückgesetzt'});bc.close()};
+  return A;
+}
+function SupabaseAdapter(){
+  const A={mode:'supabase'};let sb=null;
+  const ensure=async()=>{if(sb)return sb;const m=await import('https://esm.sh/@supabase/supabase-js@2');sb=m.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY,{realtime:{params:{eventsPerSecond:30}}});return sb};
+  A.load=async g=>{const c=await ensure();const{data}=await c.from('boards').select('state').eq('room',ROOM).eq('grp',g).maybeSingle();return data?data.state:null};
+  A.save=async(g,s)=>{const c=await ensure();await c.from('boards').upsert({room:ROOM,grp:g,state:s,updated_at:new Date().toISOString()})};
+  A.join=(g,h)=>{
+    let ch=null;const self={uid:me.uid,name:me.name,color:me.color};
+    ensure().then(c=>{
+      ch=c.channel(`tb-${ROOM}-g${g}`,{config:{broadcast:{self:false},presence:{key:me.uid}}});
+      ch.on('broadcast',{event:'ops'},({payload})=>h.ops(payload))
+        .on('broadcast',{event:'cur'},({payload})=>h.cursor(payload))
+        .on('presence',{event:'sync'},()=>{h.members(Object.values(ch.presenceState()).map(a=>a[0]).filter(Boolean))})
+        .subscribe(st=>{if(st==='SUBSCRIBED'&&!h.view)ch.track(self)});
+    });
+    return{send:m=>ch&&ch.send({type:'broadcast',event:'ops',payload:m}),cursor:m=>ch&&ch.send({type:'broadcast',event:'cur',payload:m}),
+      leave:()=>{if(ch)ch.unsubscribe()}};
+  };
+  A.lobby=(onCounts)=>{
+    let ch=null;
+    ensure().then(c=>{
+      ch=c.channel(`tb-${ROOM}-lobby`,{config:{presence:{key:me.uid}}});
+      ch.on('presence',{event:'sync'},()=>{const by={};Object.values(ch.presenceState()).forEach(a=>{const p=a[0];if(p&&p.g)(by[p.g]=by[p.g]||[]).push(p)});onCounts(by)}).subscribe();
+    });
+    return{announce:g=>ch&&ch.track({g,uid:me.uid,name:me.name,color:me.color}),stop:()=>ch&&ch.unsubscribe()};
+  };
+  A.peek=async g=>A.load(g);
+  A.reset=async g=>{const c=await ensure();const s=seedState();s.epoch=now();await A.save(g,s);
+    const ch=c.channel(`tb-${ROOM}-g${g}`);ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.send({type:'broadcast',event:'ops',payload:{ops:[{t:'reset',ts:s.epoch}],ev:'Lehrkraft hat den Tisch zurückgesetzt'}});setTimeout(()=>ch.unsubscribe(),500)}})};
+  return A;
+}
+const AD=(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_KEY)?SupabaseAdapter():LocalAdapter();
+
+/* ---------------- Start / Gruppenwahl ---------------- */
+const app=$('#app');
+let session=null; // laufende Board-Sitzung
+
+function showStart(){
+  if(session){session.stop();session=null}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  LANGHOOKS.clear();
+  LANGHOOKS.add(()=>{const v=$('#nm');if(v&&v.value.trim())me.name=v.value.trim();showStart()});
+  app.innerHTML=`<div class="start"><div class="wrap">
+   <div class="stop"><h1>${L('Ticket-Tisch','Ticket Table')}</h1>${langSw()}</div>
+   <p class="sub">${L('LF 6 · Phase 1 – Tickets analysieren und sortieren. Alle in der Gruppe sehen denselben Tisch.','Learning Field 6 · Phase 1 – analyze and sort tickets. Everyone in the group sees the same table.')}</p>
+   ${AD.mode==='local'?`<div class="banner">${L('<b>Testmodus:</b> Die Synchronisation läuft nur zwischen Tabs im selben Browser. Für den Unterricht wird ein Echtzeit-Server eingetragen.','<b>Test mode:</b> Syncing only works between tabs in the same browser. A real-time server is set up for use in class.')}</div>`:''}
+   <div class="row"><div style="min-width:240px"><label for="nm">${L('Dein Vorname','Your first name')}</label><input id="nm" maxlength="20" placeholder="${L('z. B. Lena','e.g. Lena')}" value="${esc(me.name)}"></div></div>
+   <div id="plan"></div><div class="tiles" id="tiles"></div><div class="who2" id="who2"></div>
+   <div class="foot">${PLAN?L('Tippe auf euren Tisch im Raum – ihr sitzt dort wirklich, und dort liegt euer Ticket-Stapel. ','Tap your table in the room – you really sit there, and your ticket pile is there. '):''}${L('Wählt euren Tisch und legt los. Verlasst ihr den Tisch, nachdem ihr gearbeitet habt, werden eure Änderungen zurückgenommen.','Choose your table and get started. If you leave the table after working on it, your changes are undone.')}</div>
+  </div></div>`;
+  const tiles=$('#tiles');
+  const pick=g=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();$('#nm').style.outline='2px solid #e4572e';return}
+    me.name=n;ls.set('tb_name',n);ss.set('tb_name',n);startBoard(g)};
+  const drawPlan=by=>{
+    $('#plan').innerHTML='<div class="plan">'+ROOMS.map(r=>`<div class="room"><h3>${r.name}</h3><div class="rs">${L(r.sub,r.subEn)}</div><div class="floor">`+r.items.map(i=>{
+      const st=`left:${i.x/2}%;top:${i.y}%;width:${i.w/2}%;height:${i.h}%`;
+      if(i.k==='d')return `<div class="dec ${i.c||''}" style="${st}${i.r?';transform:rotate('+i.r+'deg)':''}">${esc(L(i.l,DEC_EN[i.l]||i.l))}</div>`;
+      const m=by[i.g]||[];const cls=m.length>=MAXOF(i.g)?'full':m.length?'used':'';
+      const inner=`<b>${i.g}</b><small>${m.length}/${MAXOF(i.g)}</small>`;
+      return `<button class="tbl ${i.k} ${cls}" data-g="${i.g}" style="${st}" title="${L('Gruppe','Group')} ${i.g}${m.length?': '+m.map(x=>esc(x.name)).join(', '):''}">${i.k==='hex'?'<span>'+inner+'</span>':inner}</button>`}).join('')+`</div></div>`).join('')+'</div>';
+    $('#who2').innerHTML=Object.keys(by).map(Number).filter(g=>(by[g]||[]).length).sort((a,b)=>a-b).map(g=>`<div><b>${L('Gruppe','Group')} ${g}</b> · ${by[g].map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' ')}</div>`).join('');
+  };
+  $('#plan').addEventListener('click',e=>{const b=e.target.closest('.tbl');if(b)pick(+b.dataset.g)});
+  const draw=by=>{
+    if(PLAN){drawPlan(by);return}
+    tiles.innerHTML='';
+    for(let g=1;g<=NGROUPS;g++){
+      const m=by[g]||[];const full=m.length>=MAXOF(g);
+      const b=document.createElement('button');b.className='tile';
+      b.innerHTML=`<span class="cnt">${m.length}/${MAXOF(g)}${full?L(' · voll',' · full'):''}</span><b>${L('Gruppe','Group')} ${g}</b><div class="who">${m.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join('')||`<span class="chip" style="opacity:.6">${L('noch niemand','nobody yet')}</span>`}</div>`;
+      b.onclick=()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();$('#nm').style.outline='2px solid #e4572e';return}
+        me.name=n;ls.set('tb_name',n);ss.set('tb_name',n);startBoard(g)};
+      tiles.appendChild(b);
+    }
+  };
+  draw({});
+  const lob=AD.lobby(draw);session={stop:()=>lob.stop()};
+}
+
+/* ---------------- Board ---------------- */
+function startBoard(g,view){
+  if(session){session.stop();session=null}
+  try{if(/^(https?|file):$/.test(location.protocol))location.hash='g'+g}catch(e){}
+  const B={touched:new Set(),mystacks:new Set(),pkey:`tb:p:${ROOM}:g${g}:${me.name}`,g,view:!!view,sel:null,zoom:1,px:20,py:20,members:[],cursors:{},log:[],handOrder:[],cardEls:{},headEls:{},slotEls:{},drag:null,pending:null,lastSend:0,saveT:null,fan:false};
+  const menuHtml=()=>`${view?'':'<button data-m="new">＋ '+L('Eigener Zettel','Custom slip')+'</button>'}<button data-m="res">${L('Ergebnis','Result')}</button><button data-m="fit">${L('Alles anzeigen','Show all')}</button><button data-m="rules">${L('Regeln','Rules')}</button><div class="menulang">${langSw()}</div>`;
+  app.innerHTML=`<div class="board">
+   <div class="top">
+     <button id="bBack"></button><h2></h2><div class="members" id="mem"></div><div class="sp"></div>
+     ${view?'':'<button id="bStack" class="acc"></button>'}
+     <span class="desk-only" style="display:contents">${view?'':'<button id="bNew"></button>'}<button id="bRes"></button><button id="bHelp"></button><button id="zFit"></button>${langSw()}</span>
+     <button id="bMenu" class="mob-only">${ic('menu',20)}</button>
+   </div>
+   <div class="menu hide" id="menu"></div>
+   <div class="stage">
+     <div class="idxbar" id="idxbar"></div>
+     <div class="vp" id="vp"><div id="world"></div></div>
+     <div class="tray" id="tray"><div class="lbl" id="trayLbl"></div><div class="row" id="trayRow"></div></div>
+   </div>
+   <div class="side"><div class="body" id="panel"></div><div class="log" id="log"></div></div>
+  </div>`;
+  const vp=$('#vp'),world=$('#world'),tray=$('#tray'),trayRow=$('#trayRow');
+  const labels=()=>{
+    $('#bBack').innerHTML=ic('back',16)+'<span class="desk-only"> '+L('Gruppen','Groups')+'</span>';
+    $('.top h2').textContent=L('Gruppe','Group')+' '+g;
+    if(!view){$('#bStack').innerHTML=ic('plus',14)+' '+L('Stapel','Stack');const nb=$('#bNew');nb.textContent='＋ '+L('Eigener Zettel','Custom slip');nb.title=L('Leeren Telefon-Notiz-Zettel hinzufügen','Add an empty phone-note slip')}
+    $('#bRes').textContent=L('Ergebnis','Result');$('#bHelp').textContent=L('Regeln','Rules');$('#zFit').textContent=L('Alles','Fit all');
+    $('#bMenu').setAttribute('aria-label',L('Menü','Menu'));$('#menu').innerHTML=menuHtml();
+  };
+  labels();
+
+  const cleanup=[];
+  const on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);cleanup.push(()=>t.removeEventListener(ev,fn,o))};
+
+  /* Verbindung */
+  const handlers={view:B.view,
+    ops:m=>{applyOps(m.ops);if(m.ev)addLog(m.by,m.ev);render()},
+    cursor:m=>{B.cursors[m.uid]={x:m.x,y:m.y,n:m.n,c:m.c,t:Date.now()};drawCursors()},
+    members:l=>{B.members=l;drawMembers()}};
+  let conn=null;
+  const boot=async()=>{
+    let st=await AD.load(g);
+    S=(st&&st.cards)?st:seedState();
+    S.stacks=S.stacks||{};S.notes=S.notes||{};S.custom=S.custom||{};S.ts=S.ts||{};
+    if(!S.stacks.seen)S.stacks.seen=seedState().stacks.seen;
+    P.notes={};P.seen={};P.def=null;
+    if(!view){try{const o=JSON.parse(ls.get(B.pkey)||'null');if(o){P.notes=o.notes||{};P.seen=o.seen||{};P.def=o.def||null}}catch(e){}}
+    for(const t of TICKETS)if(!S.cards[String(t.nr)]){S.cards[String(t.nr)]=seedState().cards[String(t.nr)]}
+    recalcZ();
+    conn=AD.join(g,handlers);
+    if(!view){const lob=AD.lobby(()=>{});lob.announce(g);B.lob=lob;B.lobIv=setInterval(()=>lob.announce(g),2000)}
+    render();fit();
+    if(!view&&(!ss.get('tb_rules_g'+g)||!P.def))showRules(true,g,rulesCb);
+  };
+  const commit=(ops,ev,opt={})=>{
+    if(B.view)return;
+    ops.forEach(o=>{if(o.t==='card'&&o.p&&('x' in o.p||'s' in o.p||'h' in o.p))B.touched.add(o.id);else if(o.t==='stack'&&o.p&&!S.stacks[o.id])B.mystacks.add(o.id)});
+    ops.forEach(o=>o.ts=now());
+    applyOps(ops);
+    if(ev)addLog(me.name,ev);
+    const m={ops,ev:ev||null,by:me.name};
+    if(opt.throttle){B.pending=(B.pending?B.pending:[]).concat(ops);if(Date.now()-B.lastSend>40){conn.send({ops:B.pending,by:me.name});B.pending=null;B.lastSend=Date.now()}}
+    else{if(B.pending){m.ops=B.pending.concat(ops);B.pending=null}conn.send(m)}
+    clearTimeout(B.saveT);B.saveT=setTimeout(()=>AD.save(g,S),600);
+    render();
+  };
+  function addLog(by,ev){B.log.unshift({t:timeStr(),by,ev});B.log=B.log.slice(0,30);drawLog()}
+
+  const rulesCb=v=>{P.def=v;saveP()};
+  let pT=null;
+  const saveP=()=>{clearTimeout(pT);pT=setTimeout(()=>{try{localStorage.setItem(B.pkey,JSON.stringify({notes:P.notes,seen:P.seen,def:P.def}))}catch(e){}},300)};
+
+  /* ---- Hilfen ---- */
+  const nm=id=>'#'+(TMAP[id]?pad(TMAP[id].nr):'Z');
+  const cardTitle=id=>{const t=TMAP[id];if(t)return nm(id)+' '+TX(t).betreff;const c=S.custom[id];return L('Zettel „'+(c&&c.thema||'leer')+'“','Slip “'+(c&&c.thema||'empty')+'”')};
+  const stackCards=sid=>Object.entries(S.cards).filter(([i,c])=>c.s===sid).sort((a,b)=>a[1].z-b[1].z);
+  const stackName=sid=>{const s=S.stacks[sid];return s&&sn(s)?sn(s):L('Stapel ohne Namen','Unnamed stack')};
+  const stackNameL=(sid,lg)=>{const s=S.stacks[sid];if(!s)return '';return s.sys?(lg==='en'?'Viewed':'Angesehen'):(s.name||(lg==='en'?'Unnamed stack':'Stapel ohne Namen'))};
+  const stackGeom=sid=>{const s=S.stacks[sid],n=stackCards(sid).length,k=Math.max(0,n-1);
+    return{x:s.x,y:s.y,w:CW+(s.fan?k*FAN:k*3),h:HH+CH+(s.fan?0:k*3),n}};
+  function layout(){
+    const pos={};
+    for(const sid in S.stacks){const s=S.stacks[sid];stackCards(sid).forEach(([id,c],k)=>{
+      pos[id]=s.fan?{x:s.x+k*FAN,y:s.y+HH,top:k===0?0:0}:{x:s.x+k*3,y:s.y+HH+k*3}});}
+    for(const id in S.cards){const c=S.cards[id];if(!pos[id])pos[id]={x:c.x,y:c.y}}
+    return pos;
+  }
+  const rot=id=>((hash(id)%17)-8)*0.9;
+
+  /* ---- Render ---- */
+  function cardInner(id){
+    const t=TMAP[id]&&TX(TMAP[id]);
+    if(t)return`<div class="ch"><span class="no">#${pad(t.nr)}</span><span><span class="mk">${marks(id)}</span>${when(t)}</span></div><div class="sub">${esc(t.betreff)}</div><div class="snip">${esc(t.text)}</div><div class="from">${ic('mail',12)} ${esc(t.name)}</div>`;
+    const c=S.custom[id]||{};
+    return`<div class="ch"><span class="ttl">${L('TELEFON-NOTIZ','PHONE NOTE')}</span><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path fill="#fff" transform="translate(4.2 4.2) scale(.65)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></div><div class="f"><b>${L('KUNDE:','CUSTOMER:')}</b>${esc(c.kunde)}</div><div class="f"><b>${L('THEMA:','TOPIC:')}</b>${esc(c.thema)}</div><div class="snip">${esc(c.text)}</div>`;
+  }
+  function mkCard(id){
+    const el=document.createElement('div');el.className='card'+(TMAP[id]?'':' tel');el.dataset.id=id;el.dataset.sig='';return el;
+  }
+  function render(){
+    if(!S)return;
+    $('.board').classList.toggle('sheet',isMobile()&&!!B.sel);
+    const pos=layout();
+    // Karten
+    for(const id in S.cards){
+      const c=S.cards[id];let el=B.cardEls[id];
+      const inHand=c.h===me.uid,ghost=c.h&&c.h!==me.uid;
+      if(!el){el=mkCard(id);world.appendChild(el);B.cardEls[id]=el}
+      if(inHand){el.classList.add('hide');continue}
+      el.classList.remove('hide');
+      const sig=ghost?'g'+c.hn:id+JSON.stringify(S.custom[id]||0)+marks(id);
+      if(el.dataset.sig!==sig){el.dataset.sig=sig;
+        el.innerHTML=ghost?`<div>#${TMAP[id]?pad(TMAP[id].nr):'Z'}<br>${L('liegt bei','is in the hand of')}<br><b>${esc(c.hn)}</b>${L(' in der Hand','')}</div>`:cardInner(id);
+        el.classList.toggle('ghost',!!ghost)}
+      const p=pos[id];
+      el.style.transform=`translate(${p.x}px,${p.y}px) rotate(${c.s||ghost?0:rot(id)}deg)`;
+      const isSel=B.sel&&B.sel.t==='card'&&B.sel.id===id;
+      el.style.zIndex=isSel?99998:c.z;
+      el.classList.toggle('sel',!!isSel);
+      const remote=c.d&&c.d.u!==me.uid;
+      el.classList.toggle('remote',!!remote);
+      if(remote)el.style.setProperty('--rc',c.d.c);
+      el.classList.toggle('drag',!!(B.drag&&B.drag.moved&&B.drag.id===id));
+    }
+    for(const id in B.cardEls)if(!S.cards[id]){B.cardEls[id].remove();delete B.cardEls[id]}
+    // Stapel-Köpfe
+    for(const sid in S.stacks){
+      const n=stackCards(sid).length;
+      const s=S.stacks[sid],g2=stackGeom(sid);let el=B.headEls[sid];
+      let sl=B.slotEls[sid];if(!sl){sl=document.createElement('div');sl.className='slot';sl.textContent=L('leer – Zettel hier ablegen','empty – drop a slip here');world.appendChild(sl);B.slotEls[sid]=sl}
+      sl.style.transform=`translate(${s.x}px,${s.y+HH}px)`;sl.style.display=n?'none':'flex';
+      if(!el){el=document.createElement('div');el.className='shead';el.dataset.sid=sid;world.appendChild(el);B.headEls[sid]=el}
+      el.style.background=s.col||SCOLS[0];
+      el.style.width=g2.w+'px';
+      el.style.transform=`translate(${s.x}px,${s.y}px) rotate(${((hash(sid)%5)-2)*0.45}deg)`;
+      const zs=n?Math.max(...stackCards(sid).map(([i,c])=>c.z)):2;
+      el.style.zIndex=zs+1;
+      el.innerHTML=`<span class="nm">${esc(sn(s)||L('Benennen …','Name it …'))}</span><span class="n">${n}</span>${s.fan?'<span style="opacity:.7">'+L('gefächert','fanned out')+'</span>':''}${n>1?CLIP:''}`;
+      el.style.fontStyle=s.name?'normal':'italic';
+      el.classList.toggle('sel',B.sel&&B.sel.t==='stack'&&B.sel.id===sid);
+    }
+    for(const sid in B.headEls)if(!S.stacks[sid]){B.headEls[sid].remove();delete B.headEls[sid];if(B.slotEls[sid]){B.slotEls[sid].remove();delete B.slotEls[sid]}}
+    drawTray();drawPanel();drawIdx();
+  }
+  function drawMembers(){
+    const seen={};B.members=B.members.filter(m=>m&&!seen[m.uid]&&(seen[m.uid]=1));
+    $('#mem').innerHTML=B.members.map(m=>`<span class="chip desk-only"><i style="background:${m.color}"></i>${esc(m.name)}${m.uid===me.uid?L(' (du)',' (you)'):''}</span>`).join('')+(B.members.length?`<span class="chip mob-only">${ic('users',14)} ${B.members.length}</span>`:'');
+  }
+  function drawLog(){
+    $('#log').innerHTML=B.log.length?B.log.slice(0,10).map(l=>`<div><b>${l.t}</b> ${esc(l.by)}: ${esc(evs(l.ev))}</div>`).join(''):'<div>'+L('Hier erscheint, was die Gruppe am Tisch tut.','What the group does at the table shows up here.')+'</div>';
+  }
+  function drawCursors(){
+    const t=Date.now();
+    for(const u in B.cursors){
+      const c=B.cursors[u];let el=B.cursors[u].el;
+      if(t-c.t>4000){if(el)el.remove();delete B.cursors[u];continue}
+      if(!el){el=document.createElement('div');el.className='cur';el.innerHTML=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M1 1l5 13 2-5 5-2z" fill="${c.c}" stroke="#fff"/></svg><span style="background:${c.c}">${esc(c.n)}</span>`;world.appendChild(el);c.el=el}
+      el.style.transform=`translate(${c.x}px,${c.y}px)`;
+    }
+  }
+  const curIv=setInterval(drawCursors,1000);cleanup.push(()=>clearInterval(curIv));
+
+  function drawTray(){
+    const mine=Object.entries(S.cards).filter(([i,c])=>c.h===me.uid).map(([i])=>i);
+    mine.sort((a,b)=>{const ia=B.handOrder.indexOf(a),ib=B.handOrder.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a-b});
+    B.handOrder=mine;
+    $('#trayLbl').innerHTML=`<span class="desk-only">${L(`Meine Hand (${mine.length}) – Zettel hierher ziehen, um sie nur selbst zu halten; auf den Tisch ziehen zum Ablegen`,`My hand (${mine.length}) – drag slips here to hold them just for yourself; drag them onto the table to put them down`)}</span><span class="mob-only">${ic('hand',16)} ${L(`Meine Hand (${mine.length}) · Zettel hierher ziehen`,`My hand (${mine.length}) · drag slips here`)} ▴</span>`+(mine.length&&!B.view?'<button class="hstack" id="hStack">'+L('Stapel aus Hand','Stack from hand')+'</button>':'');
+    const sig=mine.join(',')+'|'+mine.map(i=>JSON.stringify(S.custom[i]||0)+marks(i)).join('')+(B.sel?B.sel.id:'');
+    if(trayRow.dataset.sig===sig)return;trayRow.dataset.sig=sig;
+    trayRow.innerHTML=mine.length?'':'<div class="empty">'+L('Leer. Zieh Tickets hierher, um sie wie Papier in der Hand zu halten – die anderen sehen dann, dass du sie hältst.','Empty. Drag tickets here to hold them like paper in your hand – the others will then see that you are holding them.')+'</div>';
+    mine.forEach(id=>{const el=mkCard(id);el.classList.add('inhand');el.innerHTML=cardInner(id);el.style.transform='';el.dataset.hand='1';
+      if(B.sel&&B.sel.t==='card'&&B.sel.id===id)el.classList.add('sel');trayRow.appendChild(el)});
+  }
+
+  /* ---- Nummernleiste ---- */
+  function drawIdx(){
+    const bar=$('#idxbar');
+    const sig=TICKETS.map(x=>{const id=String(x.nr),c=S.cards[id]||{};return id+(c.h||'')+(c.s||'')+(P.seen[id]?1:0)}).join()+Object.values(S.stacks).map(s=>s.col).join()+(B.sel&&B.sel.t==='card'?B.sel.id:'');
+    if(bar.dataset.sig===sig)return;bar.dataset.sig=sig;
+    bar.innerHTML='<span class="lb">Tickets:</span>'+TICKETS.map(x=>{
+      const id=String(x.nr),c=S.cards[id]||{},st=c.s&&S.stacks[c.s]?S.stacks[c.s].col:'';
+      const cls=(P.seen[id]?'seen ':'')+(c.h===me.uid?'hand ':'')+(B.sel&&B.sel.t==='card'&&B.sel.id===id?'sel':'');
+      return`<b data-go="${id}" class="${cls}" title="${esc(TX(x).betreff)}">${pad(x.nr)}${st?`<i style="background:${st}"></i>`:''}</b>`}).join('');
+    const s=bar.querySelector('.sel');if(s)bar.scrollLeft=s.offsetLeft-bar.clientWidth/2;
+  }
+  $('#idxbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)focusCard(b.dataset.go)});
+
+  /* ---- Panel ---- */
+  const keepStack=sid=>{const s=S.stacks[sid];return !s||!!s.keep||!!s.name};
+  function drawPanel(){
+    const p=$('#panel');
+    if(p.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+    if(B.sel&&B.sel.t==='card'&&!S.cards[B.sel.id])B.sel=null;
+    if(B.sel&&B.sel.t==='stack'&&!S.stacks[B.sel.id])B.sel=null;
+    const sel=B.sel;
+    const stackSig=Object.entries(S.stacks).map(([sid,s])=>sid+s.name+s.col+stackCards(sid).length).join('|');
+    const sg=JSON.stringify([sel,B.view,stackSig,
+      sel&&sel.t==='card'?[S.cards[sel.id]&&[S.cards[sel.id].s,S.cards[sel.id].h,S.cards[sel.id].hn],S.custom[sel.id],Object.values(S.notes).filter(n=>n.tid===sel.id),P.notes[sel.id]&&P.notes[sel.id].shared]
+      :sel?[S.stacks[sel.id],stackCards(sel.id).map(x=>x[0])]:0]);
+    if(p.dataset.sg===sg)return;p.dataset.sg=sg;
+    const selKey=sel?sel.t+sel.id:'';if(p.dataset.sk!==selKey){p.dataset.sk=selKey;p.scrollTop=0}
+    if(!sel){
+      p.innerHTML=`<h3>${L('So geht\'s','How it works')}</h3><ul class="hint">
+        <li>${L('<b>Ticket öffnen:</b> Zettel auf dem Tisch oder Nummer in der Leiste oben anklicken. Hier steht dann der ganze Text, dazu deine Notizen.','<b>Open a ticket:</b> click a slip on the table or a number in the bar above. The full text appears here, along with your notes.')}</li>
+        <li>${L('<b>Verschieben:</b> Zettel ziehen wie Papier. Leere Fläche ziehen oder mit zwei Fingern bzw. Scrollen verschiebt den Tisch.','<b>Move:</b> drag slips like paper. Dragging empty space, using two fingers or scrolling moves the table.')}</li>
+        <li>${L('<b>Zoomen:</b> Mit zwei Fingern spreizen, <b>Strg + Mausrad</b> oder <b>Strg + / Strg −</b> (Mac: ⌘). <b>Strg 0</b> zeigt alles.','<b>Zoom:</b> spread two fingers, <b>Ctrl + mouse wheel</b> or <b>Ctrl + / Ctrl −</b> (Mac: ⌘). <b>Ctrl 0</b> shows everything.')}</li>
+        <li>${L('<b>Stapeln:</b> Einen frei liegenden Zettel auf einen anderen legen (grüner Rand): Es entsteht ein Stapel. Mit <b>＋ Stapel</b> legst du vorab einen leeren Stapel an. Den Namen vergibst du jederzeit auf dem Haftzettel.','<b>Stacking:</b> drop a free-lying slip onto another one (green outline) and a stack is created. <b>＋ Stack</b> creates an empty stack in advance. You can name a stack any time on its sticky note.')}</li>
+        <li>${L('<b>Angesehen:</b> Gelesene Tickets kannst du auf den Stapel „Angesehen“ legen oder zurück auf den Haufen.','<b>Viewed:</b> you can put tickets you have read onto the “Viewed” stack or back onto the heap.')}</li>
+        <li>${L('<b>Hand:</b> Zettel nach unten ziehen, dann hältst nur du ihn.','<b>Hand:</b> drag a slip down and only you hold it.')}</li>
+        <li>${L('<b>Notizen:</b> Pro Ticket nur für dich sichtbar','<b>Notes:</b> per ticket, visible only to you')} (${ic('lock',13)}). ${L('Wer möchte, kann sie mit der Gruppe teilen.','If you like, you can share them with the group.')}</li></ul>
+        ${B.view?'<p class="hint">'+L('<b>Lehrkraft-Ansicht:</b> nur Zuschauen.','<b>Teacher view:</b> watch only.')+'</p>':''}`;
+      return;}
+    if(sel.t==='card'){
+      const id=sel.id,c=S.cards[id],t=TMAP[id]&&TX(TMAP[id]),cu=S.custom[id];
+      if(t&&!B.view&&!P.seen[id]){P.seen[id]=1;saveP();requestAnimationFrame(render)}
+      let where=L('liegt auf dem Tisch','lies on the table');
+      if(c.s)where=L(`im Stapel „${esc(stackName(c.s))}“`,`in the stack “${esc(stackName(c.s))}”`);
+      if(c.h)where=c.h===me.uid?L('in deiner Hand','in your hand'):L(`in der Hand von ${esc(c.hn)}`,`in ${esc(c.hn)}’s hand`);
+      let html=`<div class="sheethead"><button data-a="close">‹ ${L('Tisch','Table')}</button><span>${t?'Ticket #'+pad(t.nr):L('Eigener Zettel','Custom slip')}</span></div><h3 class="desk-h">Ticket</h3>`;
+      if(t)html+=`<div class="mail"><div class="meta"><div><b>${L('Von:','From:')}</b> ${esc(t.name)}</div><div><b>${L('Gesendet:','Sent:')}</b> ${whenFull(t)}</div><div><b>${L('Ticket-Nr.:','Ticket no.:')}</b> #${pad(t.nr)}</div></div><div class="bs">${esc(t.betreff)}</div><p>${esc(t.anrede)}</p><p>${esc(t.text)}</p><p>${esc(t.dank)}</p><p>${esc(t.gruss)}<br>${esc(t.name)}</p></div>`;
+      else html+=`<div class="hint">${L('Eigener Telefon-Notiz-Zettel','Custom phone-note slip')}</div>
+        <div style="display:grid;gap:8px;margin-top:8px"><div><label class="hint">${L('Kunde','Customer')}</label><input data-f="kunde" value="${esc(cu&&cu.kunde)}" ${B.view?'disabled':''}></div>
+        <div><label class="hint">${L('Thema','Topic')}</label><input data-f="thema" value="${esc(cu&&cu.thema)}" ${B.view?'disabled':''}></div>
+        <div><label class="hint">${L('Notiz','Note')}</label><textarea data-f="text" rows="5" ${B.view?'disabled':''}>${esc(cu&&cu.text)}</textarea></div></div>`;
+      html+=`<div class="stat">${where}</div>`;
+      if(!B.view){
+        const foreign=c.h&&c.h!==me.uid;
+        const rb=(a,i2,lb,cls)=>`<button data-a="${a}" class="${cls||''}"><span>${i2}</span>${lb}</button>`;
+        let rib='';
+        if(foreign)rib=rb('back',ic('undo',20),L('Zurück auf den Tisch','Back to the table'));
+        else{
+          if(c.s!=='seen')rib+=rb('seen',ic('check',20),L('Angesehen','Viewed'));
+          rib+=rb('pick',ic('stack',20),L('In Stapel','Into stack'));
+          rib+=rb('newstack',ic('plus',20),L('Neuer Stapel','New stack'));
+          rib+=rb('heap',ic('undo',20),L('Auf den Haufen','To the heap'));
+          rib+=c.h===me.uid?rb('table',ic('down',20),L('Auf den Tisch','Onto the table')):rb('hand',ic('hand',20),L('In die Hand','Into hand'));
+          if(c.s)rib+=rb('out',ic('out',20),L('Aus dem Stapel','Out of stack'));
+          if(!t)rib+=rb('del',ic('trash',20),L('Löschen','Delete'),'dng');
+        }
+        html+=`<div class="ribbon">${rib}</div>`;
+      }
+      if(t){
+        const note=P.notes[id]||{text:'',shared:P.def==='share'};
+        if(!B.view)html+=`<div class="notes"><h3 style="margin-top:16px">${L('Meine Notizen','My notes')} <span class="lock">${ic('lock',13)} ${L('nur für dich','only you')}</span></h3>
+          <textarea data-note="${id}" placeholder="${L('Was fällt dir auf? Problem, Dringlichkeit, Zuständigkeit, Idee zur Sortierung …','What do you notice? Problem, urgency, responsibility, idea for sorting …')}">${esc(note.text)}</textarea>
+          <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-share="${id}" ${note.shared?'checked':''} style="width:auto"> ${L('Mit der Gruppe teilen (alle sehen diese Notiz)','Share with the group (everyone sees this note)')}</label>
+          ${storageOK?'':'<div class="hint" style="margin-top:6px">'+L('Hinweis: In diesem Fenster werden Notizen nicht dauerhaft gespeichert.','Note: notes are not saved permanently in this window.')+'</div>'}</div>`;
+        const shared=Object.values(S.notes).filter(n=>n.tid===id&&n.text);
+        if(shared.length)html+=`<h3 style="margin-top:14px">${L('Geteilte Notizen','Shared notes')}</h3>`+shared.map(n=>`<div class="snote"><b>${esc(n.n)}${n.u===me.uid?L(' (du)',' (you)'):''}</b>${esc(n.text)}</div>`).join('');
+      }
+      p.innerHTML=html;
+    }else{
+      const sid=sel.id,s=S.stacks[sid],cs=stackCards(sid);
+      p.innerHTML=`<div class="sheethead"><button data-a="close">‹ ${L('Tisch','Table')}</button><span>${L('Stapel','Stack')}</span></div><h3 class="desk-h">${L('Stapel','Stack')}</h3>
+        <label class="hint">${L('Name des Stapels','Stack name')}</label>
+        <input id="sname" maxlength="40" placeholder="${L('z. B. Netzwerk-Probleme','e.g. network problems')}" value="${esc(s.sys?sn(s):s.name)}" ${B.view?'disabled':''}>
+        <div class="sw">${SCOLS.map(c=>`<i data-col="${c}" class="${c===s.col?'on':''}" style="background:${c}"></i>`).join('')}</div>
+        <div class="btns">${B.view?'':`<button data-a="fan">${s.fan?L('Zusammenlegen','Collapse'):L('Auffächern','Fan out')}</button>${s.sys?'':`<button class="dng" data-a="dissolve">${cs.length?L('Stapel auflösen','Dissolve stack'):L('Stapel löschen','Delete stack')}</button>`}`}</div>
+        <h3 style="margin-top:12px">${cs.length} Tickets</h3>
+        ${cs.length?`<ul class="slist">${[...cs].reverse().map(([id])=>`<li data-id="${id}"><span class="t">${esc(cardTitle(id))}</span>${B.view?'':`<button data-out="${id}" title="${L('Aus Stapel nehmen','Take out of stack')}" style="padding:1px 7px">↗</button>`}</li>`).join('')}</ul>`:'<div class="hint">'+L('Noch leer – Zettel auf den Stapel legen oder im Ticket „In Stapel“ wählen.','Still empty – drop slips onto the stack or choose “Into stack” on a ticket.')+'</div>'}`;
+    }
+  }
+  $('#panel').addEventListener('click',e=>{
+    const li=e.target.closest('li[data-id]');
+    if(li&&!e.target.closest('[data-out]')){focusCard(li.dataset.id);return}
+    const out=e.target.closest('[data-out]');if(out){takeOut(out.dataset.out);return}
+    const col=e.target.closest('[data-col]');if(col&&B.sel&&B.sel.t==='stack'&&!B.view){commit([{t:'stack',id:B.sel.id,p:{col:col.dataset.col}}]);return}
+    const a=e.target.closest('button[data-a]');if(!a||!B.sel)return;
+    const act=a.dataset.a;
+    if(act==='close'){B.sel=null;render();return}
+    if(B.sel.t==='card'){
+      const id=B.sel.id;
+      if(act==='hand'){toHand(id);afterAction()}
+      else if(act==='table'||act==='back'){commit([{t:'card',id,p:{h:null,hn:'',z:++maxZ}}],E(`${nm(id)} wieder auf den Tisch gelegt`,`${nm(id)} put back on the table`));afterAction()}
+      else if(act==='out'){takeOut(id);afterAction()}
+      else if(act==='seen'){moveToStack(id,'seen');afterAction()}
+      else if(act==='heap'){toHeap(id);afterAction()}
+      else if(act==='pick')pickStackDialog(id);
+      else if(act==='newstack')newStackDialog(id);
+      else if(act==='del')askConfirm(L('Zettel wirklich löschen?','Really delete this slip?'),L('Löschen','Delete'),true).then(ok=>{if(ok){B.sel=null;commit([{t:'card',id,p:null},{t:'custom',id,p:null}],E('Eigenen Zettel gelöscht','Custom slip deleted'))}});
+    }else{
+      const sid=B.sel.id;
+      if(act==='fan')commit([{t:'stack',id:sid,p:{fan:!S.stacks[sid].fan}}]);
+      else if(act==='dissolve')askConfirm(L('Stapel auflösen? Die Zettel bleiben auf dem Tisch liegen.','Dissolve this stack? The slips stay on the table.'),L('Auflösen','Dissolve'),true).then(ok=>{if(ok)dissolve(sid)});
+    }
+  });
+  $('#panel').addEventListener('change',e=>{
+    const x=e.target;
+    if(x.matches('input[data-share]')){setShare(x.dataset.share,x.checked);x.blur()}
+  });
+  $('#panel').addEventListener('input',e=>{
+    if(B.view)return;
+    const x=e.target;
+    if(x.id==='sname'&&B.sel&&B.sel.t==='stack'){const sid=B.sel.id;commit([{t:'stack',id:sid,p:{name:x.value}}]);clearTimeout(B.nameLog);B.nameLog=setTimeout(()=>addLog(me.name,E(`Stapel benannt: „${x.value}“`,`Stack named: “${x.value}”`)),900)}
+    else if(x.dataset.f&&B.sel&&B.sel.t==='card'){commit([{t:'custom',id:B.sel.id,p:{[x.dataset.f]:x.value}}])}
+    else if(x.dataset.note){const id=x.dataset.note;const n=P.notes[id]||(P.notes[id]={text:'',shared:P.def==='share'});n.text=x.value;saveP();render();if(n.shared)pushNote(id)}
+  });
+  $('#panel').addEventListener('focusout',()=>setTimeout(()=>{$('#panel').dataset.sg='';render()},50));
+
+  /* ---- Aktionen ---- */
+  function dissolve(sid){
+    const cs=stackCards(sid),s=S.stacks[sid],ops=[];
+    cs.forEach(([id,c],k)=>ops.push({t:'card',id,p:{s:null,x:s.x+k*14,y:s.y+HH+k*14}}));
+    ops.push({t:'stack',id:sid,p:null});B.sel=null;
+    commit(ops,E(`Stapel „${s.name||'ohne Namen'}“ aufgelöst`,`Stack “${s.name||'unnamed'}” dissolved`));
+  }
+  function takeOut(id){
+    const c=S.cards[id];if(!c||!c.s)return;const sid=c.s,s=S.stacks[sid];
+    const pos=layout()[id];const ops=[{t:'card',id,p:{s:null,x:pos.x+30,y:pos.y+CH+20,z:++maxZ}}];
+    if(stackCards(sid).length<=1&&!keepStack(sid))ops.push({t:'stack',id:sid,p:null});
+    commit(ops,E(`${nm(id)} aus „${stackNameL(sid,'de')}“ genommen`,`${nm(id)} taken out of “${stackNameL(sid,'en')}”`));
+  }
+  function toHand(id){
+    const c=S.cards[id];const ops=[{t:'card',id,p:{h:me.uid,hn:me.name,d:null,s:null}}];
+    if(c.s){const sid=c.s;if(stackCards(sid).length<=1&&!keepStack(sid))ops.push({t:'stack',id:sid,p:null})}
+    commit(ops,E(`${nm(id)} in die Hand genommen`,`${nm(id)} taken into hand`));
+  }
+  const afterAction=()=>{if(isMobile()){B.sel=null;render()}};
+  function pickStackDialog(id){
+    const c=S.cards[id];if(!c)return;
+    const items=Object.entries(S.stacks).filter(([sid])=>sid!==c.s).sort((a,b)=>(b[1].sys?1:0)-(a[1].sys?1:0));
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="box" style="max-width:430px"><h2>${L('In welchen Stapel?','Which stack?')}</h2><div class="pick">${items.map(([sid,s])=>`<button data-sid="${sid}"><i style="background:${s.col}"></i><span>${esc(sn(s)||L('Stapel ohne Namen','Unnamed stack'))}</span><em>${stackCards(sid).length}</em></button>`).join('')||'<p class="hint">'+L('Es gibt noch keinen anderen Stapel.','There is no other stack yet.')+'</p>'}</div><div class="btns"><button id="pkNew">＋ ${L('Neuer Stapel …','New stack …')}</button><button id="pkX">${L('Abbrechen','Cancel')}</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click',e=>{
+      const b=e.target.closest('[data-sid]');
+      if(b){m.remove();moveToStack(id,b.dataset.sid);afterAction();return}
+      if(e.target.id==='pkNew'){m.remove();newStackDialog(id);return}
+      if(e.target.id==='pkX'||e.target===m)m.remove();
+    });
+  }
+  const emptyOps=(sid,id)=>(sid&&S.stacks[sid]&&!keepStack(sid)&&stackCards(sid).filter(([i])=>i!==id).length===0)?[{t:'stack',id:sid,p:null}]:[];
+  function moveToStack(id,sid){
+    const c=S.cards[id];if(!c||!S.stacks[sid])return;
+    const ops=[{t:'card',id,p:{s:sid,h:null,hn:'',d:null,z:++maxZ}}].concat(c.s&&c.s!==sid?emptyOps(c.s,id):[]);
+    commit(ops,E(`${nm(id)} auf „${stackNameL(sid,'de')}“ gelegt`,`${nm(id)} put on “${stackNameL(sid,'en')}”`));
+  }
+  function toHeap(id){
+    const c=S.cards[id];if(!c)return;
+    const ops=[{t:'card',id,p:{s:null,h:null,hn:'',d:null,z:++maxZ,x:Math.round(HEAP.x+Math.random()*(HEAP.w-CW)),y:Math.round(HEAP.y+Math.random()*(HEAP.h-CH))}}].concat(emptyOps(c.s,id));
+    commit(ops,E(`${nm(id)} zurück auf den Haufen gelegt`,`${nm(id)} put back on the heap`));
+    focusCard(id);
+  }
+  function stackSpot(){const k=Object.keys(S.stacks).length-1;return{x:1020+((k+1)%4)*240,y:150+Math.floor((k+1)/4)*250}}
+  function createStack(name,cardId){
+    const sid=newStackId(),sp=stackSpot();
+    const ops=[{t:'stack',id:sid,p:{name:name||'',col:nextCol(),x:sp.x,y:sp.y,fan:false,keep:true}}];
+    [].concat(cardId||[]).forEach((cid,k)=>{const c=S.cards[cid];if(!c)return;ops.push({t:'card',id:cid,p:{s:sid,h:null,hn:'',d:null,z:++maxZ}});emptyOps(c.s,cid).forEach(o=>ops.push(o))});
+    B.sel=isMobile()?null:{t:'stack',id:sid};
+    commit(ops,name?E(`Neuen Stapel „${name}“ angelegt`,`New stack “${name}” created`):E('Neuen Stapel (ohne Namen) angelegt','New stack (unnamed) created'));
+    if(!isVis(sp.x,sp.y,CW,HH+CH))fit();
+  }
+  function newStackDialog(cardId){
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="box" style="max-width:430px"><h2>${L('Neuer Stapel','New stack')}</h2><label class="hint">${L('Name (jederzeit änderbar)','Name (can be changed any time)')}</label><input id="nsName" maxlength="40" placeholder="${L('z. B. Drucker-Probleme','e.g. printer problems')}">${cardId?`<p class="hint">${Array.isArray(cardId)?L('Alle '+cardId.length+' Zettel aus deiner Hand kommen','All '+cardId.length+' slips from your hand go'):L('Das Ticket '+esc(nm(cardId))+' kommt','Ticket '+esc(nm(cardId))+' goes')} ${L('direkt hinein.','straight in.')}</p>`:''}<div class="btns" style="margin-top:14px"><button class="pri" id="nsOk">${L('Mit Namen anlegen','Create with name')}</button><button id="nsNo">${L('Ohne Namen anlegen','Create without name')}</button><button id="nsX">${L('Abbrechen','Cancel')}</button></div></div>`;
+    document.body.appendChild(m);const inp=$('#nsName',m);inp.focus();
+    const done=name=>{m.remove();createStack(name,cardId)};
+    $('#nsOk',m).onclick=()=>{const v=inp.value.trim();if(!v){inp.focus();return}done(v)};
+    $('#nsNo',m).onclick=()=>done('');$('#nsX',m).onclick=()=>m.remove();
+    inp.onkeydown=e=>{if(e.key==='Enter')$('#nsOk',m).click()};
+    m.onclick=e=>{if(e.target===m)m.remove()};
+  }
+  const noteKey=id=>id+'|'+me.uid;
+  function pushNote(id){const n=P.notes[id];commit([{t:'note',id:noteKey(id),p:{u:me.uid,n:me.name,tid:id,text:n.text}}]);}
+  function setShare(id,on){
+    const n=P.notes[id]||(P.notes[id]={text:'',shared:P.def==='share'});n.shared=on;saveP();
+    if(on){commit([{t:'note',id:noteKey(id),p:{u:me.uid,n:me.name,tid:id,text:n.text}}],E(`${nm(id)}: Notiz mit der Gruppe geteilt`,`${nm(id)}: note shared with the group`))}
+    else commit([{t:'note',id:noteKey(id),p:null}],E(`${nm(id)}: Notiz zurückgezogen`,`${nm(id)}: note withdrawn`));
+  }
+  function newCustom(){
+    const id='n'+rnd5();const cx=(-B.px+vp.clientWidth/2)/B.zoom,cy=(-B.py+vp.clientHeight/2)/B.zoom;
+    commit([{t:'card',id,p:{x:cx-CW/2,y:cy-CH/2,z:++maxZ,s:null,h:null,hn:'',d:null}},{t:'custom',id,p:{kunde:'',thema:'',text:''}}],E('Neuen Telefon-Notiz-Zettel angelegt','New phone-note slip created'));
+    B.sel={t:'card',id};render();
+  }
+
+  /* ---- Zoom / Pan ---- */
+  function applyView(){world.style.transform=`translate(${B.px}px,${B.py}px) scale(${B.zoom})`}
+  function zoomAt(f,cx,cy){const nz=Math.min(1.6,Math.max(.25,B.zoom*f));const wx=(cx-B.px)/B.zoom,wy=(cy-B.py)/B.zoom;B.zoom=nz;B.px=cx-wx*nz;B.py=cy-wy*nz;applyView()}
+  const isVis=(x,y,w,h)=>{const sx=x*B.zoom+B.px,sy=y*B.zoom+B.py;return sx>=0&&sy>=0&&sx+w*B.zoom<=vp.clientWidth&&sy+h*B.zoom<=vp.clientHeight};
+  const centerOn=(x,y)=>{B.px=vp.clientWidth/2-x*B.zoom;B.py=vp.clientHeight/2-y*B.zoom;applyView()};
+  function focusCard(id){
+    const c=S.cards[id];if(!c)return;B.sel={t:'card',id};
+    if(c.h!==me.uid){const p=layout()[id];if(!isVis(p.x,p.y,CW,CH))centerOn(p.x+CW/2,p.y+CH/2)}
+    render();const el=B.cardEls[id];if(el&&c.h!==me.uid){el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
+  }
+  function fit(){
+    const w=vp.clientWidth,h=vp.clientHeight;if(!w)return;
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const pos=layout();
+    for(const id in S.cards){const c=S.cards[id];if(c.h&&c.h===me.uid)continue;const p=pos[id];x1=Math.min(x1,p.x);y1=Math.min(y1,p.y-HH);x2=Math.max(x2,p.x+CW);y2=Math.max(y2,p.y+CH)}
+    for(const sid in S.stacks){const g2=stackGeom(sid);x1=Math.min(x1,g2.x);y1=Math.min(y1,g2.y);x2=Math.max(x2,g2.x+g2.w);y2=Math.max(y2,g2.y+g2.h)}
+    if(x1>x2){x1=0;y1=0;x2=1000;y2=600}
+    const z=Math.min(1.2,Math.max(.25,Math.min(w/(x2-x1+60),h/(y2-y1+60))));
+    B.zoom=z;B.px=(w-(x2-x1)*z)/2-x1*z;B.py=(h-(y2-y1)*z)/2-y1*z;applyView();
+  }
+  const toWorld=e=>{const r=vp.getBoundingClientRect();return{x:(e.clientX-r.left-B.px)/B.zoom,y:(e.clientY-r.top-B.py)/B.zoom}};
+  on(vp,'wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect();
+    if(e.ctrlKey||e.metaKey){const dy=Math.max(-30,Math.min(30,e.deltaY*(e.deltaMode?10:1)));zoomAt(Math.exp(-dy*0.01),e.clientX-r.left,e.clientY-r.top)}
+    else{const k=e.deltaMode?16:1;B.px-=e.deltaX*k;B.py-=e.deltaY*k;applyView()}},{passive:false});
+  on(window,'keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key;
+    if(k==='+'||k==='='||k==='-'||k==='_'||k==='0'){e.preventDefault();
+      if(k==='0')fit();else zoomAt((k==='+'||k==='=')?1.15:1/1.15,vp.clientWidth/2,vp.clientHeight/2)}
+  });
+  const ptrs=new Map();let pinch=null;
+  function startPinch(){const [a,b]=[...ptrs.values()];const r=vp.getBoundingClientRect();
+    pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:B.zoom,px0:B.px,py0:B.py,cx0:(a.x+b.x)/2-r.left,cy0:(a.y+b.y)/2-r.top}}
+  function doPinch(){const v=[...ptrs.values()];if(v.length<2)return;const [a,b]=v;const r=vp.getBoundingClientRect();
+    const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;
+    const nz=Math.min(1.6,Math.max(.25,pinch.z0*d/pinch.d0));const wx=(pinch.cx0-pinch.px0)/pinch.z0,wy=(pinch.cy0-pinch.py0)/pinch.z0;
+    B.zoom=nz;B.px=cx-wx*nz;B.py=cy-wy*nz;applyView()}
+  const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+  on(window,'pointerup',endPtr);on(window,'pointercancel',endPtr);
+  $('#zFit').onclick=fit;
+  $('#bBack').onclick=async()=>{
+    if(B.view||!S){cleanupAll();showStart();return}
+    const worked=B.touched.size>0||[...B.mystacks].some(s=>S.stacks[s]);
+    if(worked){
+      const go=await askConfirm(L('Wenn du den Tisch verlässt, werden alle deine Änderungen rückgängig gemacht: Zettel, die du bewegt oder in der Hand hattest, gehen zurück auf den Haufen. Stapel, die du angelegt hast, werden aufgelöst. Geteilte Notizen werden zurückgezogen. So kann zwischen den Gruppen nichts getauscht oder abgeschaut werden.','If you leave the table, all your changes are undone: slips you moved or held in your hand go back to the heap. Stacks you created are dissolved. Shared notes are withdrawn. This way nothing can be swapped or copied between groups.'),L('Änderungen verwerfen und gehen','Discard changes and leave'),true);
+      if(!go)return;
+      const ops=[],done=new Set();
+      const toHeapOp=id=>{done.add(id);ops.push({t:'card',id,p:{s:null,h:null,hn:'',d:null,z:++maxZ,x:Math.round(HEAP.x+Math.random()*(HEAP.w-CW)),y:Math.round(HEAP.y+Math.random()*(HEAP.h-CH))}})};
+      B.touched.forEach(id=>{if(S.cards[id])toHeapOp(id)});
+      Object.entries(S.cards).forEach(([id,c])=>{if(!done.has(id)&&c.s&&B.mystacks.has(c.s))toHeapOp(id)});
+      B.mystacks.forEach(sid=>{if(S.stacks[sid])ops.push({t:'stack',id:sid,p:null})});
+      Object.entries(S.notes).forEach(([k,n])=>{if(n.u===me.uid)ops.push({t:'note',id:k,p:null})});
+      if(ops.length)commit(ops,E('Hat den Tisch verlassen – Änderungen zurückgenommen','Left the table – changes undone'));
+    }
+    cleanupAll();showStart()};
+  $('#bRes').onclick=showResult;
+  $('#bHelp').onclick=()=>showRules(false,g,rulesCb);
+  const menu=$('#menu');
+  $('#bMenu').onclick=e=>{e.stopPropagation();menu.classList.toggle('hide')};
+  on(document,'click',e=>{if(!e.target.closest('#menu'))menu.classList.add('hide')});
+  menu.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;menu.classList.add('hide');({new:newCustom,res:showResult,fit,rules:()=>showRules(false,g,rulesCb)})[b.dataset.m]()});
+  $('#trayLbl').onclick=e=>{
+    if(e.target.closest('#hStack')){const ids=Object.entries(S.cards).filter(([i,c])=>c.h===me.uid).map(([i])=>i);if(ids.length)newStackDialog(ids);return}
+    if(isMobile())$('.stage').classList.toggle('trayopen')};
+  on(window,'resize',()=>{render()});
+  if(!view){$('#bNew').onclick=newCustom;$('#bStack').onclick=()=>newStackDialog(null)}
+
+  /* ---- Treffer / Ablegen ---- */
+  function items(excludeCard,excludeStack){
+    const out=[],pos=layout();
+    for(const sid in S.stacks){if(sid===excludeStack)continue;const g2=stackGeom(sid),cs=stackCards(sid);
+      out.push({type:'stack',id:sid,x:g2.x,y:g2.y,w:g2.w,h:g2.h,z:cs.length?Math.max(...cs.map(x=>x[1].z)):0})}
+    for(const id in S.cards){const c=S.cards[id];if(id===excludeCard||c.s||c.h)continue;out.push({type:'card',id,x:c.x,y:c.y,w:CW,h:CH,z:c.z})}
+    return out;
+  }
+  const dropT=(exCard,exStack,cx,cy)=>{
+    const all=items(exCard,exStack);
+    const st=all.filter(i=>i.type==='stack'&&cx>=i.x&&cx<=i.x+i.w&&cy>=i.y&&cy<=i.y+i.h).sort((a,b)=>b.z-a.z)[0];
+    if(st)return st;
+    const cs=all.filter(i=>i.type==='card');
+    const l=cs.filter(i=>cx>=i.x&&cx<=i.x+i.w&&cy>=i.y&&cy<=i.y+i.h).sort((a,b)=>b.z-a.z)[0];
+    if(l&&!cs.some(o=>o.id!==l.id&&ovl(o,l)>CW*CH*.03))return l;   /* nur frei liegende Zettel (berühren keinen anderen) */
+    return null};
+  const hit=(list,cx,cy)=>list.filter(i=>cx>=i.x&&cx<=i.x+i.w&&cy>=i.y&&cy<=i.y+i.h).sort((a,b)=>b.z-a.z)[0];
+  function newStackId(){return 's'+rnd5()}
+  function nextCol(){return SCOLS[Object.keys(S.stacks).length%SCOLS.length]}
+
+  const ovl=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+  /* Stapel nur bei bewusstem Aufeinanderlegen: genau ausgerichtet UND Zielzettel liegt frei (nicht im Gewühl) */
+  const nearCard=(ex,x,y)=>{const all=items(ex).filter(i=>i.type==='card');
+    return all.filter(i=>Math.abs(i.x-x)<=CW*.15&&Math.abs(i.y-y)<=CH*.15&&!all.some(o=>o.id!==i.id&&ovl(o,i)>CW*CH*.2)).sort((a,b)=>b.z-a.z)[0]};
+  const near=(id,x,y)=>nearCard(id,x,y);
+  function dropCard(id,x,y,opt={}){ // x,y = Welt-Position links oben
+    const c=S.cards[id];
+    const t=dropT(id,null,x+CW/2,y+CH/2);
+    const ops=[];let ev=null;
+    if(t&&t.type==='stack'){
+      ops.push({t:'card',id,p:{x,y,s:t.id,h:null,hn:'',d:null,z:++maxZ}});
+      ev=E(`${nm(id)} auf „${stackNameL(t.id,'de')}“ gelegt`,`${nm(id)} put on “${stackNameL(t.id,'en')}”`);
+    }else if(t&&t.type==='card'){
+      const tc=t;
+      const sid=newStackId(),oc=S.cards[tc.id];
+      ops.push({t:'stack',id:sid,p:{name:'',col:nextCol(),x:oc.x,y:oc.y-HH,fan:false}});
+      ops.push({t:'card',id:tc.id,p:{s:sid,z:++maxZ}});
+      ops.push({t:'card',id,p:{x,y,s:sid,h:null,hn:'',d:null,z:++maxZ}});
+      ev=E(`${nm(id)} und ${nm(tc.id)} zu einem neuen Stapel gelegt`,`${nm(id)} and ${nm(tc.id)} put together into a new stack`);
+      if(!isMobile())B.sel={t:'stack',id:sid};
+    }else{
+      ops.push({t:'card',id,p:{x,y,s:null,h:null,hn:'',d:null,z:++maxZ}});
+      if(opt.ev)ev=opt.ev;
+    }
+    if(opt.oldStack&&S.stacks[opt.oldStack]){
+      const left=stackCards(opt.oldStack).filter(([i])=>i!==id).length;
+      const joinsSame=ops.some(o=>o.t==='card'&&o.id===id&&o.p.s===opt.oldStack);
+      if(left===0&&!joinsSame&&!keepStack(opt.oldStack))ops.push({t:'stack',id:opt.oldStack,p:null});
+    }
+    commit(ops,ev);
+  }
+  function dropStack(sid,x,y){
+    const s=S.stacks[sid],g0=stackGeom(sid);
+    const t=dropT(null,sid,x+CW/2,y+HH+CH/2);
+    if(t&&t.type==='stack'){
+      const T=S.stacks[t.id],ops=[];
+      stackCards(sid).forEach(([id])=>ops.push({t:'card',id,p:{s:t.id,z:++maxZ}}));
+      if(!T.name&&s.name)ops.push({t:'stack',id:t.id,p:{name:s.name}});
+      ops.push({t:'stack',id:sid,p:null});
+      if(!isMobile())B.sel={t:'stack',id:t.id};
+      commit(ops,E(`Stapel „${s.name||'ohne Namen'}“ auf „${T.name||'Stapel'}“ gelegt`,`Stack “${s.name||'unnamed'}” put on “${T.name||'stack'}”`));
+    }else if(t&&t.type==='card'){
+      const ops=[{t:'stack',id:sid,p:{x,y}},{t:'card',id:t.id,p:{s:sid,z:++maxZ}}];
+      commit(ops,E(`${nm(t.id)} auf „${s.name||'Stapel'}“ gelegt`,`${nm(t.id)} put on “${s.name||'stack'}”`));
+    }else commit([{t:'stack',id:sid,p:{x,y}}]);
+  }
+  const overTray=e=>{const r=tray.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
+
+  /* ---- Maus/Touch: Board ---- */
+  let pan=null,lastCur=0;
+  const pend=s=>{B.pend=s;if(!isMobile())B.sel=s};
+  on(vp,'pointerdown',e=>{
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size>=2){
+      if(B.drag&&B.drag.moved&&B.drag.kind==='card')commit([{t:'card',id:B.drag.id,p:{d:null}}]);
+      B.drag=null;if(pan){pan=null;vp.classList.remove('panning')}
+      startPinch();return}
+    if(e.button!==0)return;
+    const hd=e.target.closest('.shead'),cd=e.target.closest('.card');
+    if(!hd&&!cd){pan={sx:e.clientX,sy:e.clientY,px:B.px,py:B.py,moved:false};vp.classList.add('panning');vp.setPointerCapture(e.pointerId);return}
+    e.preventDefault();
+    const w=toWorld(e);
+    if(hd){
+      const sid=hd.dataset.sid;pend({t:'stack',id:sid});
+      B.drag={kind:'stack',id:sid,sx:e.clientX,sy:e.clientY,ox:S.stacks[sid].x,oy:S.stacks[sid].y,moved:false};
+    }else{
+      const id=cd.dataset.id,c=S.cards[id];if(!c)return;
+      pend({t:'card',id});
+      if(c.h&&c.h!==me.uid){if(isMobile())B.sel=B.pend;render();return}
+      const cs=c.s?stackCards(c.s):null;
+      const top=cs&&cs[cs.length-1][0]===id;
+      const sfan=c.s&&S.stacks[c.s].fan;
+      if(c.s&&!top&&!sfan){ // verdeckter Zettel: ganzen Stapel greifen
+        pend({t:'stack',id:c.s});
+        B.drag={kind:'stack',id:c.s,sx:e.clientX,sy:e.clientY,ox:S.stacks[c.s].x,oy:S.stacks[c.s].y,moved:false};
+      }else{
+        const p=layout()[id];
+        B.drag={kind:'card',id,sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y,moved:false,oldStack:c.s};
+      }
+    }
+    if(B.view){B.sel=B.pend;B.drag=null}
+    render();
+  });
+  on(window,'pointermove',e=>{
+    if(!S)return;
+    if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch){doPinch();return}
+    const w=toWorld(e);
+    if(!B.view&&Date.now()-lastCur>60&&conn){lastCur=Date.now();conn.cursor({uid:me.uid,x:w.x,y:w.y,n:me.name,c:me.color})}
+    if(pan){B.px=pan.px+e.clientX-pan.sx;B.py=pan.py+e.clientY-pan.sy;applyView();return}
+    const d=B.drag;if(!d)return;
+    const dx=(e.clientX-d.sx)/B.zoom,dy=(e.clientY-d.sy)/B.zoom;
+    if(!d.moved){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)return;d.moved=true;
+      if(d.kind==='card'&&d.oldStack){ // aus Stapel lösen
+        commit([{t:'card',id:d.id,p:{s:null,x:d.ox,y:d.oy,z:++maxZ}}],null,{throttle:true});
+      }}
+    if(d.kind==='card'){
+      commit([{t:'card',id:d.id,p:{x:d.ox+dx,y:d.oy+dy,z:maxZ+1,d:{u:me.uid,c:me.color}}}],null,{throttle:true});
+      tray.classList.toggle('over',overTray(e));
+    }else{
+      commit([{t:'stack',id:d.id,p:{x:d.ox+dx,y:d.oy+dy}}],null,{throttle:true});
+    }
+    // Ziel-Hervorhebung
+    markDrop(d);
+  });
+  function markDrop(d){
+    document.querySelectorAll('.dropt').forEach(n=>n.classList.remove('dropt'));
+    if(!d||!d.moved)return;let t=null;
+    if(d.kind==='card'){const c=S.cards[d.id];t=dropT(d.id,null,c.x+CW/2,c.y+CH/2)}
+    else{const s=S.stacks[d.id];if(s)t=dropT(null,d.id,s.x+CW/2,s.y+HH+CH/2)}
+    if(!t)return;
+    const el=t.type==='stack'?B.headEls[t.id]:B.cardEls[t.id];if(el)el.classList.add('dropt');
+  }
+  on(window,'pointerup',e=>{
+    if(pan){vp.classList.remove('panning');if(Math.hypot(e.clientX-pan.sx,e.clientY-pan.sy)<4){B.sel=null;render()}pan=null;return}
+    const d=B.drag;if(!d)return;B.drag=null;tray.classList.remove('over');
+    document.querySelectorAll('.dropt').forEach(n=>n.classList.remove('dropt'));
+    if(!d.moved){if(isMobile()&&B.pend)B.sel=B.pend;render();return}
+    if(d.kind==='card'){
+      if(overTray(e)){
+        if(B.pending){conn.send({ops:B.pending,by:me.name});B.pending=null}
+        toHand(d.id);
+        const sid=d.oldStack;
+        if(sid&&S.stacks[sid]&&!stackCards(sid).length&&!keepStack(sid))commit([{t:'stack',id:sid,p:null}]);
+      }else{const c=S.cards[d.id];dropCard(d.id,c.x,c.y,{oldStack:d.oldStack})}
+    }else{const s=S.stacks[d.id];if(s)dropStack(d.id,s.x,s.y)}
+  });
+
+  /* ---- Hand: Drag aus der Tray ---- */
+  let hd=null;
+  on(trayRow,'pointerdown',e=>{
+    const cd=e.target.closest('.card');if(!cd||B.view)return;e.preventDefault();
+    const id=cd.dataset.id;B.pend={t:'card',id};if(!isMobile())B.sel=B.pend;
+    const r=cd.getBoundingClientRect();
+    hd={id,sx:e.clientX,sy:e.clientY,offx:e.clientX-r.left,offy:e.clientY-r.top,moved:false,fly:null};
+    render();
+  });
+  on(window,'pointermove',e=>{
+    if(!hd)return;
+    if(!hd.moved){if(Math.hypot(e.clientX-hd.sx,e.clientY-hd.sy)<5)return;hd.moved=true;
+      const f=mkCard(hd.id);f.classList.add('fly');f.innerHTML=cardInner(hd.id);f.style.position='fixed';f.style.transform='';document.body.appendChild(f);hd.fly=f}
+    hd.fly.style.left=(e.clientX-hd.offx)+'px';hd.fly.style.top=(e.clientY-hd.offy)+'px';
+  });
+  on(window,'pointerup',e=>{
+    if(!hd)return;const h=hd;hd=null;
+    if(!h.moved){if(isMobile()){B.sel={t:'card',id:h.id};render()}return}
+    h.fly.remove();
+    if(overTray(e)){ // Reihenfolge ändern
+      const cards=[...trayRow.querySelectorAll('.card')].filter(n=>n.dataset.id!==h.id);
+      let idx=cards.length;for(let i=0;i<cards.length;i++){const r=cards[i].getBoundingClientRect();if(e.clientX<r.left+r.width/2){idx=i;break}}
+      const order=cards.map(n=>n.dataset.id);order.splice(idx,0,h.id);B.handOrder=order;trayRow.dataset.sig='';render();return;
+    }
+    const r=vp.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){return}
+    const w=toWorld({clientX:e.clientX-h.offx+CW*B.zoom/2*0,clientY:e.clientY-h.offy});
+    const pos=toWorld({clientX:e.clientX-h.offx,clientY:e.clientY-h.offy});
+    dropCard(h.id,pos.x,pos.y,{ev:E(`${nm(h.id)} aus der Hand auf den Tisch gelegt`,`${nm(h.id)} put from hand onto the table`)});
+  });
+
+  on(window,'pointercancel',()=>{if(hd){if(hd.fly)hd.fly.remove();hd=null}});
+
+  /* ---- Ergebnis ---- */
+  function showResult(){
+    const loose=Object.keys(S.cards).filter(i=>!S.cards[i].s).sort((a,b)=>a-b);
+    let html='<div class="res">';let txt=`${L('Gruppe','Group')} ${g} – ${L('Ergebnis','Result')}\n\n`;
+    Object.keys(S.stacks).forEach(sid=>{const cs=stackCards(sid);if(!cs.length)return;
+      const nme=sn(S.stacks[sid])||L('(ohne Namen)','(unnamed)');
+      html+=`<h4>${esc(nme)} <span style="font-weight:400;color:#6b7280">(${cs.length})</span></h4><ul>${cs.map(([id])=>`<li>${esc(cardTitle(id))}</li>`).join('')}</ul>`;
+      txt+=`${nme} (${cs.length})\n`+cs.map(([id])=>'  - '+cardTitle(id)).join('\n')+'\n\n'});
+    if(loose.length){const nl=L('Noch nicht zugeordnet','Not assigned yet');html+=`<h4>${nl} (${loose.length})</h4><ul>${loose.map(id=>`<li>${esc(cardTitle(id))}</li>`).join('')}</ul>`;txt+=`${nl} (${loose.length})\n`+loose.map(id=>'  - '+cardTitle(id)).join('\n')+'\n'}
+    html+='</div>';
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="box"><h2>${L('Ergebnis','Result')} · ${L('Gruppe','Group')} ${g}</h2>${html}<div class="btns" style="margin-top:16px"><button class="pri" id="mCopy">${L('Als Text kopieren','Copy as text')}</button><button id="mPrint">${L('Drucken','Print')}</button><button id="mClose">${L('Schließen','Close')}</button></div></div>`;
+    document.body.appendChild(m);
+    $('#mClose',m).onclick=()=>m.remove();$('#mPrint',m).onclick=()=>window.print();
+    $('#mCopy',m).onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent=L('Kopiert ✓','Copied ✓')}catch(er){e.target.textContent=L('Nicht möglich','Not possible')}};
+    m.onclick=ev=>{if(ev.target===m)m.remove()};
+  }
+  on(window,'keydown',e=>{if(e.key==='Escape'){B.sel=null;render();document.querySelectorAll('.modal:not([data-must])').forEach(m=>m.remove())}});
+
+  function cleanupAll(){
+    clearTimeout(B.saveT);if(S&&!B.view)AD.save(g,S);
+    cleanup.forEach(f=>f());if(conn)conn.leave();clearInterval(B.lobIv);if(B.lob)B.lob.stop();
+  }
+  session={stop:cleanupAll};
+  const relang=()=>{labels();for(const id in B.cardEls)B.cardEls[id].dataset.sig='';
+    for(const sid in B.slotEls)B.slotEls[sid].textContent=L('leer – Zettel hier ablegen','empty – drop a slip here');
+    $('#panel').dataset.sg='';$('#idxbar').dataset.sig='';trayRow.dataset.sig='';drawLog();drawMembers();if(S)render()};
+  LANGHOOKS.clear();LANGHOOKS.add(relang);
+  drawLog();
+  boot();
+  window.__tb={B,get S(){return S},commit,render,fit};
+}
+
+/* ---------------- Lehrkraft ---------------- */
+function showTeacher(){
+  app.innerHTML=`<div class="start"><div class="wrap"><h1>Lehrkraft-Übersicht</h1>
+   <p class="sub">Raum <b>${esc(ROOM)}</b> · ${NGROUPS} Gruppen · aktualisiert sich automatisch</p>
+   ${AD.mode==='local'?`<div class="banner"><b>Testmodus:</b> Es sind nur Gruppen sichtbar, die in diesem Browser bearbeitet werden.</div>`:''}
+   <div class="tgrid" id="tg"></div>
+   <div class="foot"><a id="back">← Zur Gruppenwahl</a></div></div></div>`;
+  const by={};const lob=AD.lobby(m=>{Object.assign(by,{});for(const k in m)by[k]=m[k];refresh()});
+  const tg=$('#tg');
+  async function refresh(){
+    const parts=[];
+    for(let g=1;g<=NGROUPS;g++){
+      const st=await AD.peek(g);const online=(by[g]||[]);
+      let body='<div style="color:#6b7280">noch nicht begonnen</div>';
+      if(st&&st.cards){
+        const stacks=Object.entries(st.stacks||{}).map(([sid,s])=>({s,n:Object.values(st.cards).filter(c=>c.s===sid).length})).filter(x=>x.n);
+        const loose=Object.values(st.cards).filter(c=>!c.s&&!c.h).length,hand=Object.values(st.cards).filter(c=>c.h).length;
+        body=`<div><b>${stacks.length}</b> Stapel · <b>${loose}</b> lose · <b>${hand}</b> in der Hand</div><ul>${stacks.map(x=>`<li>${esc(x.s.name||'(ohne Namen)')} <span style="color:#6b7280">(${x.n})</span></li>`).join('')||''}</ul>`;
+      }
+      parts.push(`<div class="tcard"><h4><span>Gruppe ${g}</span><span style="font-weight:400;color:#6b7280">${online.length} online</span></h4>
+        <div style="margin-bottom:4px">${online.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' ')}</div>${body}
+        <div class="btns"><button data-v="${g}">Ansehen</button><button class="dng" data-r="${g}">Zurücksetzen</button></div></div>`);
+    }
+    tg.innerHTML=parts.join('');
+  }
+  tg.addEventListener('click',async e=>{
+    const v=e.target.closest('[data-v]'),r=e.target.closest('[data-r]');
+    if(v){lob.stop();clearInterval(iv);me.name=me.name||'Lehrkraft';startBoard(+v.dataset.v,true)}
+    if(r&&await askConfirm(`Gruppe ${r.dataset.r} wirklich zurücksetzen? Alle Stapel und Namen gehen verloren.`,'Zurücksetzen',true)){await AD.reset(+r.dataset.r);refresh()}
+  });
+  $('#back').onclick=()=>{lob.stop();clearInterval(iv);showStart()};
+  const iv=setInterval(refresh,3000);refresh();
+  session={stop:()=>{lob.stop();clearInterval(iv)}};
+}
+
+/* ---------------- Start ---------------- */
+(function init(){
+  const m=/^#g(\d+)$/.exec(location.hash);
+  if(TEACHER){
+    if(m&&me.name!==undefined){startBoard(+m[1],true);return}
+    showTeacher();return}
+  if(m&&me.name&&+m[1]>=1&&+m[1]<=NGROUPS){startBoard(+m[1]);return}
+  showStart();
+})();
+</script>
+</body>
+</html>
