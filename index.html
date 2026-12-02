@@ -518,6 +518,10 @@ const ICONS={
 const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const CLIP='<svg class="clip" viewBox="0 0 20 60" fill="none" stroke="#7b838d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20V8.5a4 4 0 0 0-8 0V46a6 6 0 0 0 12 0V14"/></svg>';
 
+const SHOW_CURSORS=false; /* fremde Mauszeiger anzeigen (aus: ruhigerer Tisch, weniger Echtzeit-Nachrichten) */
+const colOk=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#888';
+const BADK=/^(__proto__|constructor|prototype)$/;
+const cpSafe=p=>{const o={};if(p&&typeof p==='object')for(const k in p)if(!BADK.test(k))o[k]=p[k];return o};
 const COLORS=['#e4572e','#2e86ab','#6f9a1f','#a259c4','#d99a00','#17a398','#d6336c','#5c6ac4'];
 const SCOLS=['#ffe27a','#9fe3c0','#a5d8ff','#ffb3c7','#ffc78a','#d6c8ff','#cfe86a','#9eeaf2'];
 const TMAP={};TICKETS.forEach(t=>TMAP[String(t.nr)]=t);
@@ -562,7 +566,7 @@ function showRules(must,g,onPick){
     <div style="display:flex;gap:10px;margin-top:18px"><button id="rBack" style="padding:13px 18px;font-size:16px">‹ ${L('Zurück','Back')}</button><button class="pri" id="rOk" style="flex:1;padding:13px;font-size:16px">${must?L('Los geht’s','Let’s go'):L('Fertig','Done')}</button></div>`;
   const box=document.createElement('div');box.className='box intro';m.appendChild(box);document.body.appendChild(m);
   const members=()=>{const el=m.querySelector('#imem');if(!el)return;const LM=(window.__tb&&window.__tb.B&&window.__tb.B.members)||[];
-    el.innerHTML='<b>'+L('Am Tisch:','At the table:')+'</b> '+(LM.length?LM.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' '):'…')+'<small>'+L('Startet, wenn alle aus eurer Gruppe da sind.','Start once everyone from your group is here.')+'</small>'};
+    el.innerHTML='<b>'+L('Am Tisch:','At the table:')+'</b> '+(LM.length?LM.map(x=>`<span class="chip"><i style="background:${colOk(x.color)}"></i>${esc(x.name)}</span>`).join(' '):'…')+'<small>'+L('Startet, wenn alle aus eurer Gruppe da sind.','Start once everyone from your group is here.')+'</small>'};
   const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}members()},1000);
   const draw=()=>{
     box.innerHTML=page===1?p1():p2();box.scrollTop=0;
@@ -602,6 +606,8 @@ function seedState(){
 let S=null,maxZ=100;
 function applyOps(ops){
   for(const op of ops){
+    if(!op||typeof op!=='object'||typeof op.ts!=='number'||!isFinite(op.ts)||op.ts>Date.now()+600000)continue;
+    if(op.t!=='reset'&&(typeof op.id!=='string'||op.id.length>40||BADK.test(op.id)))continue;
     if(op.t==='reset'){if(op.ts<=S.epoch)continue;S=seedState();S.epoch=op.ts;continue}
     if(op.ts<S.epoch)continue;
     const key=op.t+':'+op.id;
@@ -609,13 +615,13 @@ function applyOps(ops){
     S.ts[key]=op.ts;
     if(op.t==='card'){
       if(op.p===null)delete S.cards[op.id];
-      else{const c=S.cards[op.id]||(S.cards[op.id]={x:0,y:0,z:1,s:null,h:null,hn:'',d:null});Object.assign(c,op.p);if(c.z>maxZ)maxZ=c.z}
+      else{const c=S.cards[op.id]||(S.cards[op.id]={x:0,y:0,z:1,s:null,h:null,hn:'',d:null});Object.assign(c,cpSafe(op.p));if(c.z>maxZ)maxZ=c.z}
     }else if(op.t==='stack'){
-      if(op.p===null)delete S.stacks[op.id];else S.stacks[op.id]=Object.assign(S.stacks[op.id]||{},op.p);
+      if(op.p===null)delete S.stacks[op.id];else S.stacks[op.id]=Object.assign(S.stacks[op.id]||{},cpSafe(op.p));
     }else if(op.t==='custom'){
-      if(op.p===null)delete S.custom[op.id];else S.custom[op.id]=Object.assign(S.custom[op.id]||{},op.p);
+      if(op.p===null)delete S.custom[op.id];else S.custom[op.id]=Object.assign(S.custom[op.id]||{},cpSafe(op.p));
     }else if(op.t==='note'){
-      if(op.p===null)delete S.notes[op.id];else S.notes[op.id]=Object.assign(S.notes[op.id]||{},op.p);
+      if(op.p===null)delete S.notes[op.id];else S.notes[op.id]=Object.assign(S.notes[op.id]||{},cpSafe(op.p));
     }
   }
 }
@@ -712,7 +718,7 @@ function showStart(){
       const m=by[i.g]||[];const cls=m.length>=MAXOF(i.g)?'full':m.length?'used':'';
       const inner=`<b>${i.g}</b><small>${m.length}/${MAXOF(i.g)}</small>`;
       return `<button class="tbl ${i.k} ${cls}" data-g="${i.g}" style="${st}" title="${L('Gruppe','Group')} ${i.g}${m.length?': '+m.map(x=>esc(x.name)).join(', '):''}">${i.k==='hex'?'<span>'+inner+'</span>':inner}</button>`}).join('')+`</div></div>`).join('')+'</div>';
-    $('#who2').innerHTML=Object.keys(by).map(Number).filter(g=>(by[g]||[]).length).sort((a,b)=>a-b).map(g=>`<div><b>${L('Gruppe','Group')} ${g}</b> · ${by[g].map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' ')}</div>`).join('');
+    $('#who2').innerHTML=Object.keys(by).map(Number).filter(g=>(by[g]||[]).length).sort((a,b)=>a-b).map(g=>`<div><b>${L('Gruppe','Group')} ${g}</b> · ${by[g].map(x=>`<span class="chip"><i style="background:${colOk(x.color)}"></i>${esc(x.name)}</span>`).join(' ')}</div>`).join('');
   };
   $('#plan').addEventListener('click',e=>{const b=e.target.closest('.tbl');if(b)pick(+b.dataset.g)});
   const draw=by=>{
@@ -721,7 +727,7 @@ function showStart(){
     for(let g=1;g<=NGROUPS;g++){
       const m=by[g]||[];const full=m.length>=MAXOF(g);
       const b=document.createElement('button');b.className='tile';
-      b.innerHTML=`<span class="cnt">${m.length}/${MAXOF(g)}${full?L(' · voll',' · full'):''}</span><b>${L('Gruppe','Group')} ${g}</b><div class="who">${m.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join('')||`<span class="chip" style="opacity:.6">${L('noch niemand','nobody yet')}</span>`}</div>`;
+      b.innerHTML=`<span class="cnt">${m.length}/${MAXOF(g)}${full?L(' · voll',' · full'):''}</span><b>${L('Gruppe','Group')} ${g}</b><div class="who">${m.map(x=>`<span class="chip"><i style="background:${colOk(x.color)}"></i>${esc(x.name)}</span>`).join('')||`<span class="chip" style="opacity:.6">${L('noch niemand','nobody yet')}</span>`}</div>`;
       b.onclick=()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();$('#nm').style.outline='2px solid #e4572e';return}
         me.name=n;ls.set('tb_name',n);ss.set('tb_name',n);startBoard(g)};
       tiles.appendChild(b);
@@ -768,7 +774,7 @@ function startBoard(g,view){
   /* Verbindung */
   const handlers={view:B.view,
     ops:m=>{applyOps(m.ops);if(m.ev)addLog(m.by,m.ev);render()},
-    cursor:m=>{B.cursors[m.uid]={x:m.x,y:m.y,n:m.n,c:m.c,t:Date.now()};drawCursors()},
+    cursor:m=>{if(!SHOW_CURSORS||!m||typeof m.uid!=='string')return;const o=B.cursors[m.uid];B.cursors[m.uid]={x:+m.x||0,y:+m.y||0,n:String(m.n||'').slice(0,20),c:colOk(m.c),t:Date.now(),el:o&&o.el};drawCursors()},
     members:l=>{B.members=l;drawMembers()}};
   let conn=null;
   const boot=async()=>{
@@ -877,7 +883,7 @@ function startBoard(g,view){
   }
   function drawMembers(){
     const seen={};B.members=B.members.filter(m=>m&&!seen[m.uid]&&(seen[m.uid]=1));
-    $('#mem').innerHTML=B.members.map(m=>`<span class="chip desk-only"><i style="background:${m.color}"></i>${esc(m.name)}${m.uid===me.uid?L(' (du)',' (you)'):''}</span>`).join('')+(B.members.length?`<span class="chip mob-only">${ic('users',14)} ${B.members.length}</span>`:'');
+    $('#mem').innerHTML=B.members.map(m=>`<span class="chip desk-only"><i style="background:${colOk(m.color)}"></i>${esc(m.name)}${m.uid===me.uid?L(' (du)',' (you)'):''}</span>`).join('')+(B.members.length?`<span class="chip mob-only">${ic('users',14)} ${B.members.length}</span>`:'');
   }
   function drawLog(){
     $('#log').innerHTML=B.log.length?B.log.slice(0,10).map(l=>`<div><b>${l.t}</b> ${esc(l.by)}: ${esc(evs(l.ev))}</div>`).join(''):'<div>'+L('Hier erscheint, was die Gruppe am Tisch tut.','What the group does at the table shows up here.')+'</div>';
@@ -887,7 +893,7 @@ function startBoard(g,view){
     for(const u in B.cursors){
       const c=B.cursors[u];let el=B.cursors[u].el;
       if(t-c.t>4000){if(el)el.remove();delete B.cursors[u];continue}
-      if(!el){el=document.createElement('div');el.className='cur';el.innerHTML=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M1 1l5 13 2-5 5-2z" fill="${c.c}" stroke="#fff"/></svg><span style="background:${c.c}">${esc(c.n)}</span>`;world.appendChild(el);c.el=el}
+      if(!el){el=document.createElement('div');el.className='cur';el.innerHTML=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M1 1l5 13 2-5 5-2z" fill="${colOk(c.c)}" stroke="#fff"/></svg><span style="background:${colOk(c.c)}">${esc(c.n)}</span>`;world.appendChild(el);c.el=el}
       el.style.transform=`translate(${c.x}px,${c.y}px)`;
     }
   }
@@ -1053,7 +1059,7 @@ function startBoard(g,view){
     const c=S.cards[id];if(!c)return;
     const items=Object.entries(S.stacks).filter(([sid])=>sid!==c.s).sort((a,b)=>(b[1].sys?1:0)-(a[1].sys?1:0));
     const m=document.createElement('div');m.className='modal';
-    m.innerHTML=`<div class="box" style="max-width:430px"><h2>${L('In welchen Stapel?','Which stack?')}</h2><div class="pick">${items.map(([sid,s])=>`<button data-sid="${sid}"><i style="background:${s.col}"></i><span>${esc(sn(s)||L('Stapel ohne Namen','Unnamed stack'))}</span><em>${stackCards(sid).length}</em></button>`).join('')||'<p class="hint">'+L('Es gibt noch keinen anderen Stapel.','There is no other stack yet.')+'</p>'}</div><div class="btns"><button id="pkNew">＋ ${L('Neuer Stapel …','New stack …')}</button><button id="pkX">${L('Abbrechen','Cancel')}</button></div></div>`;
+    m.innerHTML=`<div class="box" style="max-width:430px"><h2>${L('In welchen Stapel?','Which stack?')}</h2><div class="pick">${items.map(([sid,s])=>`<button data-sid="${sid}"><i style="background:${colOk(s.col)}"></i><span>${esc(sn(s)||L('Stapel ohne Namen','Unnamed stack'))}</span><em>${stackCards(sid).length}</em></button>`).join('')||'<p class="hint">'+L('Es gibt noch keinen anderen Stapel.','There is no other stack yet.')+'</p>'}</div><div class="btns"><button id="pkNew">＋ ${L('Neuer Stapel …','New stack …')}</button><button id="pkX">${L('Abbrechen','Cancel')}</button></div></div>`;
     document.body.appendChild(m);
     m.addEventListener('click',e=>{
       const b=e.target.closest('[data-sid]');
@@ -1279,7 +1285,7 @@ function startBoard(g,view){
     if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch){doPinch();return}
     const w=toWorld(e);
-    if(!B.view&&Date.now()-lastCur>60&&conn){lastCur=Date.now();conn.cursor({uid:me.uid,x:w.x,y:w.y,n:me.name,c:me.color})}
+    if(SHOW_CURSORS&&!B.view&&Date.now()-lastCur>60&&conn){lastCur=Date.now();conn.cursor({uid:me.uid,x:w.x,y:w.y,n:me.name,c:me.color})}
     if(pan){B.px=pan.px+e.clientX-pan.sx;B.py=pan.py+e.clientY-pan.sy;applyView();return}
     const d=B.drag;if(!d)return;
     const dx=(e.clientX-d.sx)/B.zoom,dy=(e.clientY-d.sy)/B.zoom;
@@ -1405,7 +1411,7 @@ function showTeacher(){
         body=`<div><b>${stacks.length}</b> Stapel · <b>${loose}</b> lose · <b>${hand}</b> in der Hand</div><ul>${stacks.map(x=>`<li>${esc(x.s.name||'(ohne Namen)')} <span style="color:#6b7280">(${x.n})</span></li>`).join('')||''}</ul>`;
       }
       parts.push(`<div class="tcard"><h4><span>Gruppe ${g}</span><span style="font-weight:400;color:#6b7280">${online.length} online</span></h4>
-        <div style="margin-bottom:4px">${online.map(x=>`<span class="chip"><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join(' ')}</div>${body}
+        <div style="margin-bottom:4px">${online.map(x=>`<span class="chip"><i style="background:${colOk(x.color)}"></i>${esc(x.name)}</span>`).join(' ')}</div>${body}
         <div class="btns"><button data-v="${g}">Ansehen</button><button class="dng" data-r="${g}">Zurücksetzen</button></div></div>`);
     }
     tg.innerHTML=parts.join('');
